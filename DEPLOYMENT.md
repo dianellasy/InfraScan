@@ -5,6 +5,11 @@ The backend runs on **one Vultr server** with Docker Compose: the FastAPI API
 PostgreSQL, RabbitMQ and Caddy for HTTPS. **Vercel hosts only the frontend.**
 Media stays in Cloudflare R2.
 
+Live:
+- Web: https://infrascan-web.vercel.app (Vercel project `infrascan-web`)
+- API: https://155-138-236-67.sslip.io (`/docs` for the API), Vultr `vc2-2c-4gb`
+  in Atlanta, app in `/opt/infrascan`, SSH with keys only (`ssh root@155.138.236.67`)
+
 ```
 Browser ──► https://infrascan-web.vercel.app            Vercel (static React app)
    │  └──── signed PUT URL ──► Cloudflare R2              photos, videos, evidence, DB backups
