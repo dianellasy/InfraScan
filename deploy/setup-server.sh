@@ -66,7 +66,8 @@ systemctl enable --now fail2ban
 echo "==> SSH: keys only"
 # Only once a key is installed, so this can never lock you out.
 if [[ -s /root/.ssh/authorized_keys ]]; then
-  cat > /etc/ssh/sshd_config.d/99-infrascan.conf <<'SSHD'
+  # 00- so it is read before the image's 50-cloud-init.conf: sshd keeps the first value.
+  cat > /etc/ssh/sshd_config.d/00-infrascan.conf <<'SSHD'
 PasswordAuthentication no
 KbdInteractiveAuthentication no
 PermitRootLogin prohibit-password
