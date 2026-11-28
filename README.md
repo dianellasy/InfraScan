@@ -2,8 +2,14 @@
 
 Road Infrastructure Issue Detection System
 
-Current Phase:
-	- MVP. Deployment to Vercel: see [DEPLOYMENT.md](DEPLOYMENT.md)
+**Status: MVP deployed.**
+- Website: https://infrascan-web.vercel.app (frontend on Vercel)
+- API: https://155-138-236-67.sslip.io (backend on a Vultr server; API docs at `/docs`)
+
+Start here:
+- [SYSTEM.md](SYSTEM.md): how the whole system works (architecture, upload flow, accounts and roles, data, model, decisions).
+- [DEPLOYMENT.md](DEPLOYMENT.md): setting up the server, deploying changes, backups, managing accounts.
+- The sections below are the detailed API and data contracts.
 
 ## Branching
 
@@ -24,7 +30,7 @@ git checkout -b <your-branch-name>
 - [-] API Design and Interface Definitions (DONE - 10/12)
 - [-] Technology Stack and Justifications (DONE - 10/12)
 - [-] Database Schema / ERD (DONE - 12/14)
-- [ ] Deployment Architecture (proposed edge, cloud, or hybrid) (TBD)
+- [-] Deployment Architecture (DONE - 11/29): one Vultr server (Docker Compose) for the backend, Vercel for the frontend; see SYSTEM.md
 
 Still need to consider
 - main statistics to display
