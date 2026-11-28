@@ -20,8 +20,9 @@ docker compose -f compose.prod.yaml exec -T db \
 
 find backups -name 'infrascan-*.dump' -mtime +14 -delete
 
+# Streamed on stdin: the backups folder is root-only and the API image runs
+# as an unprivileged user.
 docker compose -f compose.prod.yaml run --rm --no-deps -T \
-  -v "${APP_DIR}/backups:/backups:ro" \
-  api python scripts/upload_backup.py "/backups/${file}"
+  api python scripts/upload_backup.py "${file}" < "backups/${file}"
 
 echo "$(date -u +%FT%TZ) backup ${file} ($(du -h "backups/${file}" | cut -f1)) done"
