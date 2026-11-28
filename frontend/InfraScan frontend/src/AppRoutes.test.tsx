@@ -1,4 +1,4 @@
-import type { Session } from "@supabase/supabase-js";
+import type { Session } from "./auth/authClient.ts";
 import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
@@ -10,7 +10,7 @@ import {
   fakeAuth,
   fakeSession,
   setStoredSession,
-} from "./test/supabaseMock.ts";
+} from "./test/authMock.ts";
 
 const completedJob = { job_id: "job-1", status: "completed", submitted_at: "2026-11-10T22:31:00Z" };
 
@@ -124,7 +124,7 @@ describe("authentication gate", () => {
     expect(authorizationFor(fetchMock, "/api/v1/issues")).toEqual(["Bearer token-a"]);
   });
 
-  it("uses the refreshed token after supabase-js rotates it", async () => {
+  it("uses the refreshed token after the client rotates it", async () => {
     const original = fakeSession({ accessToken: "token-a" });
     setStoredSession(original);
     const fetchMock = stubFetch(() => jsonResponse({ items: [], total: 0, page: 1, page_size: 50 }));

@@ -72,8 +72,8 @@ class InferenceJob(Base):
         default=uuid4,
         server_default=text("gen_random_uuid()"),
     )
-    # The submitter's Supabase Auth user UUID (the verified JWT `sub`). Supabase
-    # Auth is a separate database, so there is no foreign key. NULL only for
+    # The submitter's user ID (the verified JWT `sub`, `users.user_id`). No
+    # foreign key: jobs from the earlier Supabase accounts keep their IDs. NULL only for
     # historical jobs created before authentication; every authenticated
     # submission sets it.
     user_id: Mapped[UUID | None] = mapped_column(

@@ -44,7 +44,7 @@ def create_db_engine(raw_url: str | None = None) -> Engine:
 
     On Vercel (VERCEL=1) many short-lived function instances share the
     database, which is reached through a transaction-mode pooler such as
-    Supabase's (port 6543). Each instance then keeps a small pool, and
+    PgBouncer or Supabase's (port 6543). Each instance then keeps a small pool, and
     psycopg's automatic prepared statements are off because a transaction
     pooler cannot route them back to the same server connection.
     """

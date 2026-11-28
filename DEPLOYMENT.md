@@ -1,160 +1,166 @@
-# Deploying InfraScan to Vercel
+# Deploying InfraScan
 
-The MVP runs as two Vercel projects built from this one repository, with
-Cloudflare R2 for media and Supabase for login and the PostgreSQL database.
-There is no RabbitMQ and no worker to host: on Vercel the API processes each
-inference job itself, right after answering the upload.
-
-Live (Hobby, account `atulchahar`):
-- Web: https://infrascan-web.vercel.app (project `infrascan-web`)
-- API: https://infrascan-api.vercel.app (project `infrascan-api`, `/docs` for the API)
+The backend runs on **one Vultr server** with Docker Compose: the FastAPI API
+(with InfraScan's own sign-in), the Celery worker with the ONNX model,
+PostgreSQL, RabbitMQ and Caddy for HTTPS. **Vercel hosts only the frontend.**
+Media stays in Cloudflare R2.
 
 ```
-Browser ──► infrascan-web (Vite, static)          Vercel project 1
-   │  ▲
-   │  └── signed PUT URL ──► Cloudflare R2 (photos, videos, evidence)
+Browser ──► https://infrascan-web.vercel.app            Vercel (static React app)
+   │  └──── signed PUT URL ──► Cloudflare R2              photos, videos, evidence, DB backups
    ▼
-infrascan-api (FastAPI)                            Vercel project 2
-   ├── POST /api/v1/inference/uploads   sign an R2 upload URL
-   └── POST /api/v1/inference/jobs      validate the upload, create the job,
-                                        answer 202, then run the job in the
-                                        same function with wait_until:
-                                        ONNX model, geolocation, issue
-                                        linking, evidence to R2
-PostgreSQL (Supabase) ◄── API                     Supabase Auth ◄── login
+https://<API_DOMAIN> ──► Vultr server (Ubuntu 24.04, Docker Compose)
+                         ├─ caddy     HTTPS (Let's Encrypt), the only open ports
+                         ├─ api       FastAPI + accounts (users, sessions)
+                         ├─ worker    Celery: ONNX model, ffmpeg, geolocation, issues
+                         ├─ rabbitmq  job queue          (internal only)
+                         └─ db        PostgreSQL 16      (internal only, nightly backup to R2)
 ```
 
-## What changed from the Docker Compose setup
+## 1. Create the server on Vultr
 
-| Compose (local) | Vercel |
-| --- | --- |
-| RabbitMQ + `celery worker` container | No Celery. `app/adapters/background_queue.py` runs the same `InferenceJobProcessor` after the 202 response with Vercel's `wait_until`. Chosen automatically when `VERCEL=1`. Not durable: a job whose function is killed is not retried. |
-| Ultralytics + PyTorch (about 1 GB) | ONNX Runtime with `weights/best.onnx` (same boxes as Ultralytics, about 0.3 s per photo) |
-| Upload goes through the API (multipart) | Browser uploads straight to R2 with a signed URL. Vercel caps request bodies at 4.5 MB. |
-| `postgres:16` container | Supabase Postgres through its transaction pooler |
-| ffmpeg from apt | Pinned static ffmpeg 7.0.2, downloaded to `/tmp` on the first video job |
+**Plan: Shared CPU → Regular Performance → `vc2-2c-4gb`** (2 vCPU, 4 GB RAM,
+80 GB SSD, 3 TB transfer, **$20/month**). The 2 GB plans are too small for the
+database, queue, API, model and image builds together. Dedicated CPU (`vx1`) is
+not needed.
 
-Docker Compose still works for local development with Celery and RabbitMQ.
-`backend/requirements.txt` is for Docker and local runs; Vercel installs from
-`backend/pyproject.toml`, which leaves Celery out on purpose (the Vercel
-runtime tries to start its own Celery integration whenever Celery is
-installed, and fails).
+In the Vultr console, **Deploy → Deploy New Server**:
 
-## 1. Supabase (login and database)
+1. **Type:** Shared CPU. **Plan:** Regular Performance, 2 vCPU / 4 GB ($20/mo).
+2. **Location:** near your users: Bangalore, Mumbai or Delhi for India;
+   Los Angeles or Silicon Valley for California.
+3. **Image:** Ubuntu 24.04 LTS x64.
+4. **SSH key:** add your public key. On Windows, create one with
+   `ssh-keygen -t ed25519` (press Enter at each prompt), then paste the
+   contents of `C:\Users\<you>\.ssh\id_ed25519.pub`.
+5. **Additional features:** IPv6 optional. Automatic backups ($4/mo) are
+   optional; the nightly database dump to R2 already covers the data.
+6. **Firewall group:** create one with inbound TCP 22 (SSH), TCP 80, TCP 443
+   and UDP 443. Restricting 22 to your own IP is safer.
+7. **Hostname:** `infrascan-api`. Deploy, then copy the server's **IPv4 address**.
 
-1. Create a free project at supabase.com (or use the team's).
-2. **Project Settings → API**: copy the **Project URL** and the
-   **publishable (anon) key**.
-3. **Project Settings → Database → Connection string**, copy two URLs:
-   - **Transaction pooler** (port `6543`): `DATABASE_URL` on Vercel.
-   - **Session pooler** (port `5432`): only to create the tables.
-4. Create the tables (again after every new migration):
+## 2. Pick the API address
 
-   ```powershell
-   cd backend
-   $env:DATABASE_URL = "<session pooler URL, port 5432>"; alembic upgrade head
-   ```
+The API needs a hostname so Caddy can get an HTTPS certificate (the Vercel
+site is HTTPS, and browsers block calls from it to plain HTTP).
 
-5. Block Supabase's public Data API from the app tables. The browser key can
-   read any table in `public` that does not have row-level security, and the
-   API connects as the table owner, so it is unaffected. In the SQL Editor:
+- **Your own domain:** add a DNS `A` record, for example `api.yourdomain.dev`
+  pointing to the server IP.
+- **No domain:** use `<ip-with-dashes>.sslip.io`, for example
+  `203-0-113-7.sslip.io` for `203.0.113.7`. It resolves to the IP with no
+  setup and works with Let's Encrypt.
 
-   ```sql
-   alter table public.issue_types       enable row level security;
-   alter table public.issues            enable row level security;
-   alter table public.inference_jobs    enable row level security;
-   alter table public.input_media       enable row level security;
-   alter table public.evidence_media    enable row level security;
-   alter table public.detection_records enable row level security;
-   alter table public.alembic_version   enable row level security;
-   ```
+## 3. Set up the server
 
-6. **Authentication → URL Configuration**: set the Site URL to the web URL.
-7. **Authentication → Users**: add users. For admin pages (Detections, review
-   decisions) set the user's `app_metadata` to `{"role": "developer"}` or
-   `{"role": "municipal_administrator"}`, then sign in again.
-
-## 2. Cloudflare R2
-
-1. The app's R2 token needs **Object Read & Write** on the bucket.
-2. Allow browsers to upload. Either run
-   `python scripts/configure_r2_cors.py https://infrascan-web.vercel.app http://localhost:5173`
-   with an **Admin Read & Write** token, or in the Cloudflare dashboard open
-   **R2 → the bucket → Settings → CORS policy** and paste:
-
-   ```json
-   [
-     {
-       "AllowedOrigins": ["https://infrascan-web.vercel.app", "http://localhost:5173"],
-       "AllowedMethods": ["PUT"],
-       "AllowedHeaders": ["Content-Type"],
-       "MaxAgeSeconds": 3600
-     }
-   ]
-   ```
-
-3. Optional: a lifecycle rule deleting `input/` objects after 30 days cleans
-   up abandoned uploads.
-
-## 3. Deploying with the Vercel CLI
-
-Both projects are linked from their folders (`vercel link`), so a deploy is:
-
-```powershell
-cd backend; vercel deploy --prod
-```
-```powershell
-cd "frontend/InfraScan frontend"; vercel deploy --prod
+```bash
+ssh root@<server-ip>
+curl -fsSL https://raw.githubusercontent.com/dianellasy/InfraScan/deploy/vercel/deploy/setup-server.sh -o setup-server.sh
+less setup-server.sh          # read it before running it
+bash setup-server.sh
 ```
 
-The CLI uploads the local folder, so commit first and deploy from a clean
-checkout of the branch you mean to ship. `.vercelignore` keeps `.env*` files,
-tests and the `.pt` weights out of the upload.
+It installs Docker, enables the firewall (SSH, HTTP, HTTPS), adds 2 GB of
+swap, turns on automatic security updates and fail2ban, clones the repository
+to `/opt/infrascan`, and schedules the nightly backup.
 
-### Environment variables
+## 4. Configure and start
 
-API (`infrascan-api`, Production):
+```bash
+cd /opt/infrascan
+cp deploy/env.production.example .env
+chmod 600 .env
+openssl rand -hex 32      # run three times: AUTH_JWT_SECRET, POSTGRES_PASSWORD, RABBITMQ_PASSWORD
+nano .env                 # API_DOMAIN, the three secrets, and the R2 values
+docker compose -f compose.prod.yaml up -d --build
+```
 
-| Name | Value |
+The first build takes a few minutes. Migrations run automatically before the
+API starts. Check it:
+
+```bash
+docker compose -f compose.prod.yaml ps
+curl https://<API_DOMAIN>/test          # "Hello InfraScan"
+```
+
+Create the first admin account (the password is asked for and not echoed):
+
+```bash
+docker compose -f compose.prod.yaml exec api python scripts/manage_users.py create you@example.com --role developer
+```
+
+## 5. Point the frontend at the server (Vercel)
+
+In the `infrascan-web` Vercel project, set **Production** environment variable
+`VITE_API_BASE_URL=https://<API_DOMAIN>`, then redeploy. From the repository:
+
+```bash
+cd "frontend/InfraScan frontend"
+vercel env add VITE_API_BASE_URL production      # type the value at the prompt
+vercel deploy --prod
+```
+
+On Windows, do not pipe the value from Windows PowerShell 5.1: it adds an
+invisible byte-order mark. Type it at the prompt or use the dashboard.
+
+## 6. Allow browser uploads to R2
+
+In Cloudflare: **R2 → the bucket → Settings → CORS policy**:
+
+```json
+[
+  {
+    "AllowedOrigins": ["https://infrascan-web.vercel.app", "http://localhost:5173"],
+    "AllowedMethods": ["PUT"],
+    "AllowedHeaders": ["Content-Type"],
+    "MaxAgeSeconds": 3600
+  }
+]
+```
+
+## 7. Check the whole flow
+
+1. Open https://infrascan-web.vercel.app, sign in (or create an account).
+2. Upload a demo photo with a location. The job goes `pending → processing →
+   completed` in a few seconds and shows the annotated image.
+3. As the developer account, open **Detections** and review one.
+
+Logs: `docker compose -f compose.prod.yaml logs -f api worker`.
+
+## Day-to-day operations
+
+| Task | Command (in `/opt/infrascan`) |
 | --- | --- |
-| `DATABASE_URL` | Supabase transaction pooler URL (port 6543) |
-| `SUPABASE_URL` | `https://<ref>.supabase.co` |
-| `CORS_ALLOWED_ORIGINS` | `https://infrascan-web.vercel.app,http://localhost:5173` |
-| `R2_BUCKET`, `R2_ENDPOINT`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` | Same as in `.env` |
-| `INFRASCAN_DIRECT_UPLOAD_MAX_VIDEO_BYTES` | `250000000` |
+| Deploy the latest commit | `bash deploy/update.sh` |
+| Service status | `docker compose -f compose.prod.yaml ps` |
+| Logs | `docker compose -f compose.prod.yaml logs -f --tail=200 api worker` |
+| Make someone an admin | `docker compose -f compose.prod.yaml exec api python scripts/manage_users.py set-role someone@example.com municipal_administrator` |
+| Reset a password | `... manage_users.py set-password someone@example.com` |
+| Block / unblock an account | `... manage_users.py disable someone@example.com` / `enable` |
+| List accounts | `... manage_users.py list` |
+| Back up now | `bash deploy/backup.sh` (also nightly at 03:30; copies go to R2 `backups/`) |
+| Restore a backup | `docker compose -f compose.prod.yaml exec -T db pg_restore -U infrascan -d infrascan --clean --if-exists < backups/<file>.dump` |
+| Close public sign-up | set `AUTH_ALLOW_SIGNUP=0` in `.env`, then `docker compose -f compose.prod.yaml up -d` |
 
-Web (`infrascan-web`, Production; read at build time, so redeploy after a change):
+## Settings (`/opt/infrascan/.env`)
 
-| Name | Value |
+| Name | Meaning |
 | --- | --- |
-| `VITE_API_BASE_URL` | `https://infrascan-api.vercel.app` |
-| `VITE_SUPABASE_URL` | `https://<ref>.supabase.co` |
-| `VITE_SUPABASE_PUBLISHABLE_KEY` | Supabase publishable (anon) key |
+| `API_DOMAIN` | Hostname of the API (Caddy gets its certificate) |
+| `CORS_ALLOWED_ORIGINS` | Browser origins allowed to call the API, comma-separated |
+| `AUTH_JWT_SECRET` | Signs access tokens (32+ bytes). Changing it signs everyone out |
+| `AUTH_ALLOW_SIGNUP` | `1`: anyone can create a citizen account. `0`: admins only |
+| `POSTGRES_PASSWORD`, `RABBITMQ_PASSWORD` | Internal passwords (never exposed) |
+| `R2_BUCKET`, `R2_ENDPOINT`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` | Cloudflare R2 |
+| `CELERY_WORKER_CONCURRENCY` | Jobs at once (default 1; 2 needs about 1 GB more memory) |
 
-Add values with `vercel env add NAME production`. On Windows, do **not** pipe
-values from Windows PowerShell 5.1 (`"x" | vercel env add ...`): it prepends
-an invisible byte-order mark to the value. Type the value at the prompt, use
-the dashboard, or pipe from Git Bash with `printf %s "value" | vercel env add ...`.
+## Limits and costs
 
-## 4. Check it works
-
-1. `https://infrascan-api.vercel.app/test` says `Hello InfraScan`.
-2. Sign in on the web app and submit one of the demo photos with a location.
-3. The job should go `pending → processing → completed` within a few seconds,
-   and show the annotated image; the issue appears on the map.
-4. Stuck on `pending`: open the API project's **Logs**. A CORS error on the
-   upload step in the browser console means step 2.2 is missing the origin.
-
-## Limits on the Hobby plan
-
-- **5 minutes per function call**, and the job runs inside the upload's call.
-  A photo takes seconds. A video job downloads the MP4 (and, on a fresh
-  instance, ffmpeg), then decodes and analyses up to 60 frames, so keep
-  dashcam clips short (1–3 minute loop recording).
-- **Function size.** Vercel allows 225 MB of project files per function
-  (dependencies are packaged separately). The app and model are about 65 MB,
-  so ffmpeg (160 MB) is downloaded at runtime instead of bundled.
-- **4 CPU-hours a month** of function time: tens of thousands of photos.
+- $20/month server: the $350 credit lasts about 17 months.
+- One inference job at a time. A photo takes under a second of model time; a
+  10-minute dashcam video (60 sampled frames) takes about a minute. Jobs queue
+  in RabbitMQ, so bursts wait rather than fail.
+- One server is a single point of failure. Data is protected by the nightly
+  backup to R2; the server itself can be rebuilt with this guide in 20 minutes.
 
 ## Updating the model
 
@@ -163,4 +169,5 @@ the dashboard, or pipe from Git Bash with `printf %s "value" | vercel env add ..
    `YOLO("best.pt").export(format="onnx", imgsz=640, dynamic=True, simplify=True, opset=17)`
 3. Check it against Ultralytics on real photos:
    `python scripts/check_onnx_parity.py inference/weights/best.pt <photos...>`
-4. Update `MODEL_NAME` and `MODEL_VERSION` in `inference/service.py`.
+4. Update `MODEL_NAME` and `MODEL_VERSION` in `inference/service.py`, commit,
+   and run `bash deploy/update.sh` on the server.

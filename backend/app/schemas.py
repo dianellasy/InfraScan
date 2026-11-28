@@ -448,7 +448,7 @@ class DamageDistributionDTO(BaseModel):
 
 
 class CurrentUserDTO(BaseModel):
-    id: UUID = Field(description="Supabase Auth user ID (the access token's `sub`).")
+    id: UUID = Field(description="InfraScan user ID (the access token's `sub`).")
     role: str
     municipality_id: str | None = None
 

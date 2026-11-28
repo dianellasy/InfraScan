@@ -620,7 +620,7 @@ _ERROR_CODES = {
         "Validates and accepts one JPEG image or one VIOFO A119 Mini 2 MP4 without "
         "waiting for model inference. Media is streamed to object storage; an MP4 "
         "is processed as one job that samples at most 60 frames. "
-        "Requires an Authorization: Bearer <Supabase access token> header; the "
+        "Requires an Authorization: Bearer <access token> header; the "
         "job is owned by the token's user ID, which is never taken from the "
         "request body. Track the returned application job ID with GET "
         "/api/v1/jobs/{job_id}."

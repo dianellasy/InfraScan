@@ -1,9 +1,9 @@
-import type { AuthChangeEvent, Session, User } from "@supabase/supabase-js";
 import { vi } from "vitest";
+import type { AuthChangeEvent, Session } from "../auth/authClient.ts";
 
 /**
- * In-memory stand-in for `src/auth/supabaseClient.ts` (mocked in `setup.ts`), so no
- * test contacts Supabase. `setStoredSession` simulates a session restored from storage.
+ * In-memory stand-in for `src/auth/authClient.ts` (mocked in `setup.ts`), so no
+ * test calls the auth API. `setStoredSession` simulates a session restored from storage.
  */
 type Listener = (event: AuthChangeEvent, session: Session | null) => void;
 
@@ -18,22 +18,11 @@ export function fakeSession({
   accessToken = `access-token-${id}`,
   role,
 }: { id?: string; email?: string; accessToken?: string; role?: string } = {}): Session {
-  const user = {
-    id,
-    email,
-    aud: "authenticated",
-    role: "authenticated",
-    created_at: "2026-11-01T00:00:00Z",
-    app_metadata: role ? { provider: "email", role } : { provider: "email" },
-    user_metadata: {},
-  } as User;
   return {
     access_token: accessToken,
     refresh_token: `refresh-${id}`,
-    token_type: "bearer",
-    expires_in: 3600,
-    expires_at: Math.floor(Date.now() / 1000) + 3600,
-    user,
+    expires_at: Math.floor(Date.now() / 1000) + 900,
+    user: { id, email, role: role ?? "citizen", municipality_id: null },
   };
 }
 
@@ -42,6 +31,11 @@ function emit(event: AuthChangeEvent, session: Session | null) {
   for (const listener of listeners) listener(event, session);
 }
 
+const invalidCredentials = {
+  data: { session: null },
+  error: { message: "The email address or password is incorrect.", code: "INVALID_CREDENTIALS", status: 401 },
+};
+
 const defaults = {
   getSession: async () => ({ data: { session: storedSession }, error: null }),
   onAuthStateChange: (listener: Listener) => {
@@ -49,17 +43,18 @@ const defaults = {
     return { data: { subscription: { unsubscribe: () => listeners.delete(listener) } } };
   },
   signInWithPassword: async ({ email, password }: { email: string; password: string }) => {
-    if (password !== VALID_PASSWORD) {
-      return {
-        data: { session: null, user: null },
-        error: { message: "Invalid login credentials", code: "invalid_credentials", status: 400 },
-      };
-    }
+    if (password !== VALID_PASSWORD) return invalidCredentials;
     const session = fakeSession({ email });
     emit("SIGNED_IN", session);
-    return { data: { session, user: session.user }, error: null };
+    return { data: { session }, error: null };
   },
-  signOut: async () => {
+  signUp: async ({ email }: { email: string; password: string }) => {
+    const session = fakeSession({ id: "new-user", email });
+    emit("SIGNED_IN", session);
+    return { data: { session }, error: null };
+  },
+  signOut: async (options?: { scope?: "local" | "global" }) => {
+    void options;
     emit("SIGNED_OUT", null);
     return { error: null };
   },
@@ -69,22 +64,23 @@ export const fakeAuth = {
   getSession: vi.fn(defaults.getSession),
   onAuthStateChange: vi.fn(defaults.onAuthStateChange),
   signInWithPassword: vi.fn(defaults.signInWithPassword),
+  signUp: vi.fn(defaults.signUp),
   signOut: vi.fn(defaults.signOut),
 };
 
-export const supabase = { auth: fakeAuth };
-export const supabaseConfigError: string | null = null;
+export const auth = fakeAuth;
+export const authConfigError: string | null = null;
 
 export function setStoredSession(session: Session | null) {
   storedSession = session;
 }
 
-/** Simulates supabase-js replacing the session, e.g. after a token refresh. */
+/** Simulates the client replacing the session, e.g. after a token refresh. */
 export function emitAuthChange(event: AuthChangeEvent, session: Session | null) {
   emit(event, session);
 }
 
-export function resetFakeSupabase() {
+export function resetFakeAuth() {
   storedSession = null;
   listeners.clear();
   for (const [name, implementation] of Object.entries(defaults)) {

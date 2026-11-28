@@ -11,6 +11,7 @@ from app.api.errors import register_exception_handlers
 from app.api.upload_limit import UploadLimitMiddleware
 from app.api.v1.router import api_router
 from app.db import create_db_engine, create_session_factory
+from app.services.accounts import AccountService
 from app.services.inference_jobs import DatabaseInfraScanService
 
 logger = logging.getLogger(__name__)
@@ -61,6 +62,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         logger.error("Object storage is not configured: missing %s", exc.args[0])
         media_storage = None
     session_factory = create_session_factory(engine)
+    app.state.accounts = AccountService(session_factory)
     app.state.infrascan_service = DatabaseInfraScanService(
         session_factory,
         build_queue(session_factory, media_storage),
@@ -70,6 +72,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         yield
     finally:
         app.state.infrascan_service = None
+        app.state.accounts = None
         engine.dispose()
 
 

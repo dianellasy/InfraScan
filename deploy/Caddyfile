@@ -1,0 +1,30 @@
+# HTTPS for the InfraScan API. Caddy gets and renews a Let's Encrypt
+# certificate for API_DOMAIN automatically (ports 80 and 443 must be open).
+{$API_DOMAIN} {
+	encode zstd gzip
+
+	# The web app uploads media straight to R2; only the multipart fallback
+	# sends files through here, up to the 1 GB video limit.
+	request_body {
+		max_size 1100MB
+	}
+
+	reverse_proxy api:8000 {
+		transport http {
+			read_timeout 15m
+			write_timeout 15m
+		}
+	}
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "no-referrer"
+		-Server
+	}
+
+	log {
+		output stdout
+		format console
+	}
+}

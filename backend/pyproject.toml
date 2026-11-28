@@ -20,6 +20,7 @@ dependencies = [
   "python-dotenv>=1,<2",
   "uuid7>=0.1,<1",
   "PyJWT[crypto]>=2.10,<3",
+  "argon2-cffi>=23.1,<26",
   # wait_until: finish the inference job after the 202 response.
   "vercel>=0.13.3,<1",
 ]

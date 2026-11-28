@@ -8,7 +8,7 @@ import {
   requestedUrls,
   stubFetch,
 } from "../test/fixtures.ts";
-import { fakeSession, setStoredSession } from "../test/supabaseMock.ts";
+import { fakeSession, setStoredSession } from "../test/authMock.ts";
 import { EvidenceImage } from "./EvidenceImage.tsx";
 
 describe("EvidenceImage", () => {

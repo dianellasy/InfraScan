@@ -16,7 +16,7 @@ import {
   stubFetch,
 } from "./test/fixtures.ts";
 import { resetFakeMap } from "./test/reactLeafletMock.tsx";
-import { fakeSession, setStoredSession } from "./test/supabaseMock.ts";
+import { fakeSession, setStoredSession } from "./test/authMock.ts";
 
 vi.mock("react-leaflet", () => import("./test/reactLeafletMock.tsx"));
 vi.mock("react-leaflet-cluster", () => ({

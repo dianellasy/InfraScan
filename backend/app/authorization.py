@@ -1,9 +1,10 @@
 """Application roles and the job-ownership policy.
 
-Identities come from Supabase Auth, which is a separate system from the
-InfraScan PostgreSQL database: `InferenceJob.user_id` stores the Supabase user
-UUID (the verified JWT `sub`) without a foreign key. Roles are read only from
-the signed `app_metadata` claim, never from user-editable `user_metadata`.
+Identities are InfraScan's own accounts (`users`, app/services/accounts.py).
+`InferenceJob.user_id` stores the user ID (the verified JWT `sub`) without a
+foreign key, so jobs created under the earlier Supabase user IDs stay
+readable to privileged roles. Roles are read only from the signed
+`app_metadata` claim of the API's own access token.
 
 Every role/ownership decision lives here so routes, services, and repositories
 apply the same rules.
@@ -95,7 +96,7 @@ def _municipality_id(value: object) -> str | None:
 
 
 def user_from_claims(claims: Mapping[str, Any]) -> AuthenticatedUser:
-    """Build the principal from already signature-verified Supabase claims."""
+    """Build the principal from already signature-verified access-token claims."""
     subject = claims.get("sub")
     if not isinstance(subject, str):
         raise InvalidClaimsError("sub must be a UUID string")

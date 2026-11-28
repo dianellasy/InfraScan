@@ -80,7 +80,7 @@ class InfraScanService(Protocol):
 
         Implementations must store the media, create and commit the application
         job with its metadata, media reference, and owner `user_id` (the
-        verified Supabase user UUID, never client input), then enqueue work
+        verified user ID from the access token, never client input), then enqueue work
         using that job ID. The job must be committed before a worker can
         consume it. Dispatch failures must be handled explicitly by the
         implementation.
