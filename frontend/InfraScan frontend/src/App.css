@@ -29,12 +29,12 @@
 }
 
 .topbar-nav a:hover {
-  background: #edf1ef;
+  background: var(--fill);
   color: var(--ink);
 }
 
 .topbar-nav a[aria-current="page"] {
-  background: #e7effb;
+  background: var(--accent-tint);
   color: var(--accent-dark);
 }
 
@@ -105,7 +105,7 @@
   border: 1px solid var(--border);
   border-radius: 14px;
   background: var(--surface);
-  box-shadow: 0 4px 16px rgb(23 50 42 / 4%);
+  box-shadow: 0 4px 16px rgb(0 0 0 / 4%);
 }
 
 .upload-panel,
@@ -132,7 +132,7 @@
 }
 
 .step-number {
-  color: #a7b3af;
+  color: var(--muted-2);
   font-size: 1.5rem;
   font-weight: 700;
 }
@@ -145,9 +145,9 @@
   justify-content: center;
   gap: 8px;
   padding: 20px;
-  border: 1px dashed #a8bbb3;
+  border: 1px dashed var(--border);
   border-radius: 11px;
-  background: #f8fbf9;
+  background: var(--fill);
   color: var(--muted);
   text-align: center;
   cursor: pointer;
@@ -155,7 +155,7 @@
 
 .file-drop:hover {
   border-color: var(--accent);
-  background: #eff5ff;
+  background: var(--accent-tint);
 }
 
 .file-drop strong {
@@ -176,7 +176,7 @@
 }
 
 .file-drop:focus-within {
-  outline: 3px solid rgb(36 93 168 / 25%);
+  outline: 3px solid rgb(0 113 227 / 25%);
   outline-offset: 3px;
 }
 
@@ -186,7 +186,7 @@
   display: grid;
   place-items: center;
   border-radius: 50%;
-  background: #e7effb;
+  background: var(--accent-tint);
   color: var(--accent-dark);
   font-size: 1.25rem;
 }
@@ -266,7 +266,7 @@
   padding: 9px 10px;
   border: 1px solid var(--border);
   border-radius: 7px;
-  background: white;
+  background: var(--surface);
   color: var(--ink);
   font: inherit;
 }
@@ -297,8 +297,8 @@
 .result-count {
   padding: 6px 10px;
   border-radius: 999px;
-  background: #edf1ef;
-  color: #596760;
+  background: var(--fill);
+  color: var(--muted);
   font-size: 0.76rem;
   font-weight: 700;
   text-transform: capitalize;
@@ -309,8 +309,8 @@
 .status-pill.pending,
 .status-pill.processing,
 .status-pill.running {
-  background: #fff3d8;
-  color: #865a00;
+  background: var(--orange-tint);
+  color: var(--orange);
 }
 
 .status-pill.completed,
@@ -318,15 +318,15 @@
 .status-pill.succeeded,
 .status-pill.success,
 .status-pill.done {
-  background: #e7effb;
-  color: #245da8;
+  background: var(--accent-tint);
+  color: var(--accent);
 }
 
 .status-pill.failed,
 .status-pill.error,
 .status-pill.cancelled {
-  background: #fde9e7;
-  color: #a43c31;
+  background: var(--red-tint);
+  color: var(--red);
 }
 
 .empty-state {
@@ -439,26 +439,26 @@ td strong {
 .severity {
   padding: 4px 8px;
   border-radius: 999px;
-  background: #edf1ef;
-  color: #596760;
+  background: var(--fill);
+  color: var(--muted);
   font-size: 0.75rem;
   text-transform: capitalize;
 }
 
 .severity.high,
 .severity.critical {
-  background: #fde9e7;
-  color: #a43c31;
+  background: var(--red-tint);
+  color: var(--red);
 }
 
 .severity.medium {
-  background: #fff3d8;
-  color: #865a00;
+  background: var(--orange-tint);
+  color: var(--orange);
 }
 
 .severity.low {
-  background: #e7effb;
-  color: #245da8;
+  background: var(--accent-tint);
+  color: var(--accent);
 }
 
 .error-banner {
@@ -467,10 +467,10 @@ td strong {
   gap: 6px 16px;
   margin: 0 0 18px;
   padding: 14px 16px;
-  border: 1px solid #f0c4bf;
+  border: 1px solid var(--red-border);
   border-radius: 9px;
-  background: #fff4f2;
-  color: #87392f;
+  background: var(--red-tint);
+  color: var(--red);
   font-size: 0.88rem;
 }
 
@@ -546,11 +546,11 @@ footer {
   gap: 8px;
   padding: 10px 16px;
 
-  border: 1px solid #d8e0e8;
+  border: 1px solid var(--border);
   border-radius: 8px;
 
-  background-color: white;
-  color: #255da7;
+  background-color: var(--surface);
+  color: var(--accent-dark);
 
   font-size: 14px;
   font-weight: 600;
@@ -567,7 +567,7 @@ footer {
 
 /* Make keyboard navigation more accessible */
 .navigation-button:focus-visible {
-  outline: 3px solid #255da7;
+  outline: 3px solid var(--accent-dark);
   outline-offset: 2px;
 }
 
@@ -579,7 +579,7 @@ footer {
   align-items: center;
   justify-content: center;
   padding: 24px;
-  background: #f5f8f7;
+  background: var(--canvas);
 }
 
 /* Main login card */
@@ -587,10 +587,10 @@ footer {
   width: 100%;
   max-width: 400px;
   padding: 40px;
-  background: white;
-  border: 1px solid #e0e7e4;
+  background: var(--surface);
+  border: 1px solid var(--hairline);
   border-radius: 16px;
-  box-shadow: 0 12px 35px rgb(20, 40, 35, 0.06);
+  box-shadow: 0 12px 35px rgb(0 0 0 / 6%);
 }
 
 /* Logo and project name*/
@@ -619,7 +619,7 @@ footer {
 }
 
 .login-heading p {
-  color: #718079;
+  color: var(--muted);
   font-size: 14px;
   line-height: 1.5;
 }
@@ -641,15 +641,15 @@ footer {
   width: 100%;
   box-sizing: border-box;
   padding: 13px 14px;
-  border: 1px solid #d8e0e8;
+  border: 1px solid var(--border);
   border-radius: 8px;
   font-size: 15px;
-  background: white;
-  color: #1c2a25;
+  background: var(--surface);
+  color: var(--ink);
 }
 
 .login-field input:focus {
-  outline: 2px solid #2860ad;
+  outline: 2px solid var(--accent);
   outline-offset: 1px;
 }
 
@@ -659,7 +659,7 @@ footer {
   padding: 14px;
   border: none;
   border-radius: 8px;
-  background: #285fa9;
+  background: var(--accent);
   color: white;
   font-size: 15px;
   font-weight: 600;
@@ -669,7 +669,7 @@ footer {
 /* Validation error message */
 .login-error {
   margin-bottom: 16px;
-  color: #b42318;
+  color: var(--red);
   font-size: 14px;
 }
 
@@ -677,7 +677,7 @@ footer {
 .login-demo-note {
   margin: 20px 0 0;
   text-align: center;
-  color: #718079;
+  color: var(--muted);
   font-size: 12px;
 }
 
@@ -696,13 +696,13 @@ footer {
   margin-bottom: 32px;
   padding-bottom: 20px;
 
-  border-bottom: 1px solid #dce4e0;
+  border-bottom: 1px solid var(--hairline);
 }
 
 .workspace-label {
   font-weight: 700;
   font-size: 16px;
-  color: #1c2a25;
+  color: var(--ink);
 }
 
 /*========== LOGOUT BUTTON ==========*/
@@ -711,10 +711,10 @@ footer {
   align-items: center;
   gap: 8px;
   padding: 10px 16px;
-  background-color: white;
-  color: #255da7;
+  background-color: var(--surface);
+  color: var(--accent-dark);
   
-  border: 1px solid #d8e0e8;
+  border: 1px solid var(--border);
   border-radius: 8px;
 
   font-size: 14px;
@@ -725,19 +725,19 @@ footer {
 
 /* Change background when hovered. */
 .logout-button:hover {
-  background-color: #eaf2ff;
+  background-color: var(--accent-tint);
 }
 
 /* Make keyboard navigation visible. */
 .logout-button:focus-visible {
-  outline: 3px solid #255da7;
+  outline: 3px solid var(--accent-dark);
   outline-offset: 2px;
 }
 .secondary-button {
-  border: 1px solid #c7d2df;
+  border: 1px solid var(--border);
   border-radius: 8px;
-  background: #ffffff;
-  color: #1f3b5c;
+  background: var(--surface);
+  color: var(--ink);
   padding: 10px 16px;
   font-weight: 600;
   cursor: pointer;
@@ -762,8 +762,8 @@ footer {
 .class-chip {
   padding: 4px 10px;
   border-radius: 999px;
-  background: #eef3fb;
-  color: #1f4f96;
+  background: var(--accent-tint);
+  color: var(--accent-dark);
   font-size: 0.85rem;
   font-weight: 600;
 }
@@ -780,7 +780,7 @@ footer {
   max-height: 520px;
   object-fit: contain;
   border-radius: 10px;
-  background: #0f172a;
+  background: #000;
 }
 
 /*========== OVERVIEW ==========*/
@@ -814,7 +814,7 @@ a.primary-button {
   display: flex;
   min-height: 100vh;
   width: 100%;
-  background: #f4f6f9;
+  background: var(--canvas);
 }
 
 .workspace-layout .workspace-main {

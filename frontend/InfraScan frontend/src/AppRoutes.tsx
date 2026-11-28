@@ -5,35 +5,26 @@ import { IssueDetailPage } from "./issues/IssueDetailPage.tsx";
 import { IssueMapPage } from "./issues/IssueMapPage.tsx";
 import { ReviewQueuePage } from "./issues/ReviewQueuePage.tsx";
 import { mapHref, useHashRoute } from "./routing.ts";
-import { TopBar } from "./TopBar.tsx";
 import { DetectionsPage } from "./detections/DetectionsPage.tsx";
 import DetectionReview from "./pages/DetectionReview.tsx";
 import Overview from "./pages/Overview.tsx";
 import "./App.css";
+// Loaded last so the shared theme takes precedence over page styles.
+import "./theme.css";
 
 function SignedInRoutes() {
   const route = useHashRoute();
 
-  // Keyed so a new submission, or returning to a job, starts from fresh state.
-  // if (route.name === "upload")
-  //   return <App key={route.jobId ?? "new"} jobId={route.jobId} />;
-
   return (
-    // Shared layout for all non-upload workspace pages.
+    // Shared layout for every signed-in page.
     <div className="workspace-layout">
       {/* Left navigation sidebar for all workspace pages. */}
       <Sidebar route={route.name} />
 
-      {/* Main application content */}
-      <main className="app-shell wide workspace-main">
-        {/* Preserve the existing TopBar and account menu. */}
-        <TopBar
-          route={route.name}
-          showAccount={false}
-          showNavigation={false}
-        />
+      {/* Main application content. Navigation and the account menu live in the sidebar. */}
+      <main className="workspace-main">
 
-        {/* Upload page */}
+        {/* Upload page. Keyed so a new submission, or returning to a job, starts fresh. */}
         {route.name === "upload" && (
           <App
             key={route.jobId ?? "new"}

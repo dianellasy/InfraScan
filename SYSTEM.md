@@ -134,6 +134,11 @@ Its password is not in the repository; ask the project lead.
 
 Every page shares the left sidebar (navigation plus the signed-in account).
 
+The look follows apple.com (pure white, neutral grays, one blue accent, pill buttons). Colors,
+radii and spacing are design tokens in `src/index.css`, and shared layout and components are
+in `src/theme.css`; see "Frontend design" in the README. On phones the sidebar becomes a
+translucent top bar, and the map's selected-issue card moves below the map.
+
 ## Data
 
 PostgreSQL tables (migrations in `backend/alembic/versions`, newest

@@ -10,7 +10,7 @@
 }
 
 .review-heading > p:last-child {
-  color: #64748b;
+  color: var(--muted);
   margin-top: 8px;
 }
 
@@ -22,8 +22,8 @@
 }
 
 .review-panel {
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
+  background: var(--surface);
+  border: 1px solid var(--hairline);
   border-radius: 14px;
   padding: 24px;
   min-width: 0;
@@ -46,16 +46,16 @@
 .review-tag {
   padding: 6px 12px;
   border-radius: 20px;
-  background: #f1f5f9;
-  color: #64748b;
+  background: var(--fill);
+  color: var(--muted);
   font-size: 12px;
 }
 
 .review-evidence-placeholder {
   min-height: 280px;
-  border: 1px dashed #cbd5e1;
+  border: 1px dashed var(--border);
   border-radius: 12px;
-  background: #f8fafc;
+  background: var(--fill);
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -67,7 +67,7 @@
 
 .review-evidence-icon {
   font-size: 46px;
-  color: #94a3b8;
+  color: var(--muted-2);
 }
 
 .review-evidence-placeholder strong {
@@ -77,7 +77,7 @@
 .review-evidence-placeholder p,
 .review-help,
 .review-description {
-  color: #64748b;
+  color: var(--muted);
   font-size: 14px;
   line-height: 1.6;
 }
@@ -102,7 +102,7 @@
   align-items: center;
   gap: 16px;
   padding: 14px 0;
-  border-bottom: 1px solid #edf2f7;
+  border-bottom: 1px solid var(--hairline);
 }
 
 .review-details > div:last-child {
@@ -110,7 +110,7 @@
 }
 
 .review-details span {
-  color: #64748b;
+  color: var(--muted);
   font-size: 13px;
 }
 
@@ -128,18 +128,18 @@
 }
 
 .review-status.unreviewed {
-  background: #fef3c7;
-  color: #92400e;
+  background: var(--orange-tint);
+  color: var(--orange);
 }
 
 .review-status.validated {
-  background: #dcfce7;
-  color: #166534;
+  background: var(--green-tint);
+  color: var(--green);
 }
 
 .review-status.rejected {
-  background: #fee2e2;
-  color: #991b1b;
+  background: var(--red-tint);
+  color: var(--red);
 }
 
 .review-validation {
@@ -157,7 +157,7 @@
   width: 100%;
   min-height: 110px;
   padding: 14px;
-  border: 1px solid #cbd5e1;
+  border: 1px solid var(--border);
   border-radius: 10px;
   font: inherit;
   resize: vertical;
@@ -165,8 +165,8 @@
 }
 
 .review-notes:focus {
-  outline: 2px solid #93c5fd;
-  border-color: #2563eb;
+  outline: 2px solid var(--accent);
+  border-color: var(--accent);
 }
 
 .review-actions {
@@ -187,19 +187,19 @@
 }
 
 .review-validate-button {
-  background: #15803d;
+  background: var(--green);
   color: white;
 }
 
 .review-reject-button {
-  background: #b91c1c;
+  background: var(--red);
   color: white;
 }
 
 .review-actions .review-cancel-button {
-  background: white;
-  color: #475569;
-  border-color: #cbd5e1;
+  background: var(--surface);
+  color: var(--ink-2);
+  border-color: var(--border);
 }
 
 .review-actions button:hover {
@@ -210,8 +210,8 @@
   margin: 18px 0 0;
   padding: 12px 16px;
   border-radius: 9px;
-  background: #eff6ff;
-  color: #1d4ed8;
+  background: var(--accent-tint);
+  color: var(--accent-dark);
   font-size: 13px;
 }
 
@@ -239,7 +239,7 @@
   max-height: 420px;
   object-fit: contain;
   border-radius: 8px;
-  background: #e2e8f0;
+  background: var(--hairline);
 }
 
 a.review-cancel-button,

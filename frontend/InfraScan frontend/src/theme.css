@@ -1,0 +1,1628 @@
+/*
+ * InfraScan theme: layout and components, loaded after all page styles.
+ *
+ * Principles (from apple.com): pure white canvas; content in white cards with
+ * a hairline edge or in light gray (#f5f5f7) wells; one blue for actions;
+ * pill-shaped buttons; generous, consistent spacing; large headings with
+ * tight tracking; color only where it carries meaning.
+ */
+
+/* ============ App frame ============ */
+
+.workspace-layout {
+  display: flex;
+  min-height: 100vh;
+  width: 100%;
+  background: var(--canvas);
+}
+
+.workspace-layout .workspace-main {
+  flex: 1;
+  min-width: 0;
+  width: auto;
+  max-width: none;
+  margin: 0;
+  padding: 8px clamp(20px, 4vw, 56px) 0;
+}
+
+/* Every page uses the same content width and the same top rhythm. */
+.workspace-main > :not(footer),
+.workspace-main > .upload-page,
+.workspace-main > .overview-page,
+.workspace-main > .detections-page {
+  width: 100%;
+  max-width: 1320px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.workspace-layout .upload-page,
+.workspace-layout .overview-page,
+.workspace-layout .detections-page {
+  padding: 0;
+}
+
+.workspace-main footer {
+  margin-top: 48px;
+  padding: 24px 0 32px;
+  border-top: 1px solid var(--hairline);
+  color: var(--muted-2);
+  font-size: 0.75rem;
+  text-align: center;
+}
+
+/* ============ Sidebar ============ */
+
+.workspace-sidebar {
+  width: 248px;
+  min-width: 248px;
+  height: 100vh;
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  background: rgb(245 245 247 / 86%);
+  backdrop-filter: saturate(180%) blur(20px);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  border-right: 1px solid var(--hairline);
+}
+
+.sidebar-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 22px 22px 18px;
+  border-bottom: 0;
+  color: var(--ink);
+  font-size: 1.12rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  text-decoration: none;
+}
+
+.sidebar-brand img {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+}
+
+.sidebar-workspace {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 4px 14px 10px;
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  box-shadow: 0 0 0 1px var(--hairline);
+}
+
+.sidebar-workspace .workspace-name {
+  color: var(--muted-2);
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+}
+
+.sidebar-workspace strong {
+  color: var(--ink);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.sidebar-caption {
+  margin: 0;
+  color: var(--muted-2);
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+}
+
+.sidebar-navigation {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 12px;
+}
+
+.sidebar-navigation .sidebar-caption {
+  margin: 6px 10px 6px;
+}
+
+.sidebar-link {
+  display: flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: 10px;
+  color: var(--ink-2);
+  font-size: 0.875rem;
+  font-weight: 500;
+  text-decoration: none;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+.sidebar-link:hover {
+  background: rgb(0 0 0 / 5%);
+  color: var(--ink);
+}
+
+.sidebar-link:active {
+  background: rgb(0 0 0 / 8%);
+}
+
+/* The current page: a white chip, like a selected row in a macOS sidebar. */
+.sidebar-link[aria-current="page"] {
+  background: var(--surface);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 8%), 0 0 0 1px var(--hairline);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.sidebar-footer {
+  margin-top: auto;
+  padding: 14px;
+  border-top: 1px solid var(--hairline);
+}
+
+.sidebar-footer .account-menu {
+  display: grid;
+  gap: 10px;
+}
+
+.sidebar-footer .account-identity {
+  display: grid;
+  min-width: 0;
+  text-align: left;
+  line-height: 1.3;
+}
+
+.sidebar-footer .account-email {
+  overflow: hidden;
+  color: var(--ink);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sidebar-footer .account-role {
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.sign-out-button {
+  min-height: 34px;
+  width: 100%;
+  padding: 6px 14px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--fill-strong);
+  color: var(--ink);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 120ms ease;
+}
+
+.sign-out-button:hover {
+  background: var(--fill-stronger);
+}
+
+/* ============ Page headings ============ */
+
+.intro,
+.detections-header,
+.review-heading,
+.issue-map-heading,
+.issue-detail-heading {
+  padding: 40px 0 28px;
+}
+
+.intro h1,
+.detections-header h1,
+.review-heading h1,
+.issue-map-heading h1,
+.issue-detail-heading h1,
+.workspace-layout .overview-page h1 {
+  margin: 0;
+  color: var(--ink);
+  font-size: clamp(2rem, 3.2vw, 2.75rem);
+  font-weight: 600;
+  line-height: 1.07;
+  letter-spacing: -0.028em;
+}
+
+.intro > p:last-child,
+.detections-header p,
+.review-heading p:last-child,
+.issue-map-heading p:last-child {
+  max-width: 62ch;
+  margin: 10px 0 0;
+  color: var(--muted);
+  font-size: 1.0625rem;
+  line-height: 1.47;
+  letter-spacing: -0.012em;
+}
+
+.eyebrow,
+.detections-header .eyebrow,
+.review-heading .eyebrow {
+  margin: 0 0 8px;
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+}
+
+/* ============ Cards ============ */
+
+.panel,
+.review-panel,
+.detection-register,
+.detection-preview,
+.detections-page .stat-card {
+  border: 0;
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: 0 0 0 1px var(--hairline), 0 2px 8px rgb(0 0 0 / 3%);
+}
+
+.upload-panel,
+.job-panel,
+.results-panel,
+.issue-detail-facts,
+.issue-detail-evidence,
+.review-panel {
+  padding: 28px;
+}
+
+.content-grid,
+.review-layout,
+.issue-detail-grid {
+  gap: 20px;
+}
+
+.results-panel {
+  margin-top: 20px;
+}
+
+.panel-heading,
+.review-panel-heading,
+.register-heading,
+.preview-heading {
+  gap: 16px;
+  margin-bottom: 22px;
+}
+
+.panel-heading h2,
+.review-panel-heading h2,
+.register-heading h2,
+.preview-heading h2 {
+  margin: 0;
+  font-size: 1.3rem;
+  font-weight: 600;
+  letter-spacing: -0.018em;
+}
+
+.panel-heading .eyebrow,
+.review-panel-heading .eyebrow {
+  margin-bottom: 4px;
+}
+
+.step-number {
+  color: var(--fill-stronger);
+  font-weight: 600;
+}
+
+/* ============ Buttons ============ */
+
+.primary-button,
+.login-submit,
+.open-review-button,
+.review-validate-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 22px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--accent);
+  color: #fff;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 120ms ease, transform 100ms ease;
+}
+
+.primary-button:hover:not(:disabled),
+.login-submit:hover:not(:disabled),
+.open-review-button:hover:not(:disabled),
+.review-validate-button:hover:not(:disabled) {
+  background: var(--accent-hover);
+}
+
+.primary-button:active:not(:disabled),
+.login-submit:active:not(:disabled),
+.open-review-button:active:not(:disabled),
+.review-validate-button:active:not(:disabled),
+.secondary-button:active:not(:disabled),
+.navigation-button:active,
+.review-reject-button:active:not(:disabled),
+.review-cancel-button:active,
+.table-review-button:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.primary-button:disabled,
+.login-submit:disabled,
+.open-review-button:disabled,
+.review-validate-button:disabled {
+  background: var(--fill-stronger);
+  color: var(--muted-2);
+  cursor: default;
+  opacity: 1;
+}
+
+/* Full-width form actions keep the pill shape. */
+form .primary-button {
+  width: 100%;
+  margin-top: 24px;
+}
+
+a.primary-button {
+  display: inline-flex;
+  width: auto;
+  margin-top: 20px;
+}
+
+.secondary-button,
+.navigation-button,
+.review-cancel-button,
+.table-review-button,
+.reset-filters,
+.detection-pagination button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--fill-strong);
+  color: var(--ink);
+  font-size: 0.875rem;
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 120ms ease, transform 100ms ease;
+}
+
+.secondary-button:hover:not(:disabled),
+.navigation-button:hover,
+.review-cancel-button:hover,
+.table-review-button:hover:not(:disabled),
+.reset-filters:hover,
+.detection-pagination button:hover:not(:disabled) {
+  border-color: transparent;
+  background: var(--fill-stronger);
+  color: var(--ink);
+}
+
+.secondary-button:disabled,
+.table-review-button:disabled,
+.detection-pagination button:disabled {
+  background: var(--fill);
+  color: var(--muted-2);
+  cursor: default;
+  opacity: 1;
+}
+
+.review-reject-button {
+  min-height: 44px;
+  padding: 0 22px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--red-tint);
+  color: var(--red);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 120ms ease, transform 100ms ease;
+}
+
+.review-reject-button:hover:not(:disabled) {
+  background: #ffe3e3;
+}
+
+.review-reject-button:disabled {
+  background: var(--fill);
+  color: var(--muted-2);
+}
+
+.review-cancel-button {
+  min-height: 44px;
+  padding: 0 22px;
+  font-size: 0.9375rem;
+}
+
+.page-navigation {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 28px 0 0;
+}
+
+/* Text links styled like apple.com's blue links. */
+.back-link,
+.link-button-inline,
+td a,
+.job-issue-actions a:not(.primary-button) {
+  color: var(--accent-dark);
+  font-weight: 400;
+  text-decoration: none;
+}
+
+.back-link {
+  display: inline-block;
+  margin: 32px 0 0;
+  font-size: 0.9375rem;
+}
+
+.back-link:hover,
+.link-button-inline:hover,
+td a:hover {
+  text-decoration: underline;
+}
+
+/* ============ Form fields ============ */
+
+.field-grid label,
+.date-range label,
+.review-notes-label,
+.login-field label {
+  color: var(--ink-2);
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+
+.field-grid input,
+.field-grid select,
+.date-range input,
+.detection-controls input,
+.detection-filters select,
+.review-notes,
+.login-field input {
+  min-height: 44px;
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 0.9375rem;
+  transition: border-color 120ms ease, box-shadow 120ms ease;
+}
+
+.review-notes {
+  width: 100%;
+  min-height: 112px;
+  line-height: 1.47;
+  resize: vertical;
+}
+
+.field-grid input:focus,
+.field-grid select:focus,
+.date-range input:focus,
+.detection-controls input:focus,
+.detection-filters select:focus,
+.review-notes:focus,
+.login-field input:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: var(--focus-ring);
+}
+
+.field-grid {
+  gap: 14px;
+}
+
+.file-drop {
+  min-height: 190px;
+  gap: 8px;
+  border: 1.5px dashed var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--fill);
+  transition: background-color 150ms ease, border-color 150ms ease;
+}
+
+.file-drop:hover,
+.file-drop:focus-within {
+  border-color: var(--accent);
+  background: var(--accent-tint);
+  outline: none;
+}
+
+.upload-icon {
+  width: 44px;
+  height: 44px;
+  background: var(--surface);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 10%);
+  color: var(--accent);
+}
+
+.field-hint,
+.video-note {
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+.metadata-fields .secondary-button {
+  margin-top: 14px;
+}
+
+/* ============ Badges ============ */
+
+.status-pill,
+.result-count,
+.severity,
+.review-pill,
+.no-location-pill,
+.differs-badge,
+.detection-status,
+.detection-severity,
+.review-status,
+.review-tag,
+.class-chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  padding: 2px 10px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--fill);
+  color: var(--ink-2);
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+
+.severity.high,
+.severity.critical,
+.detection-severity.high,
+.status-pill.failed,
+.status-pill.error,
+.status-pill.cancelled,
+.detection-status.rejected,
+.review-status.rejected {
+  background: var(--red-tint);
+  color: var(--red);
+}
+
+.severity.medium,
+.severity.moderate,
+.detection-severity.medium,
+.status-pill.queued,
+.status-pill.pending,
+.status-pill.processing,
+.status-pill.running {
+  background: var(--orange-tint);
+  color: var(--orange);
+}
+
+.severity.low,
+.severity.minor,
+.detection-severity.low {
+  background: var(--yellow-tint);
+  color: var(--yellow);
+}
+
+.status-pill.completed,
+.status-pill.complete,
+.status-pill.succeeded,
+.status-pill.success,
+.status-pill.done,
+.status-pill.accepted,
+.status-pill.resolved,
+.detection-status.validated,
+.review-status.validated {
+  background: var(--green-tint);
+  color: var(--green);
+}
+
+.status-pill.pending_review,
+.review-pill,
+.differs-badge,
+.detection-status.unreviewed,
+.review-status.unreviewed {
+  background: var(--purple-tint);
+  color: var(--purple);
+}
+
+.class-chip {
+  background: var(--accent-tint);
+  color: var(--accent-dark);
+}
+
+/* ============ Tables ============ */
+
+.table-scroll,
+.detection-table-wrapper {
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+table,
+.detection-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 0.875rem;
+}
+
+th,
+.detection-table th {
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--hairline);
+  background: var(--fill);
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-align: left;
+  text-transform: none;
+}
+
+th:first-child {
+  border-top-left-radius: var(--radius-md);
+  border-bottom-left-radius: var(--radius-md);
+}
+
+th:last-child {
+  border-top-right-radius: var(--radius-md);
+  border-bottom-right-radius: var(--radius-md);
+}
+
+thead th {
+  border-bottom: 0;
+}
+
+td,
+.detection-table td {
+  padding: 14px;
+  border-bottom: 1px solid var(--hairline);
+  color: var(--ink-2);
+}
+
+tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+td strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+tbody tr {
+  transition: background-color 100ms ease;
+}
+
+tbody tr:hover td,
+.detection-table tbody tr:hover td {
+  background: rgb(0 0 0 / 2%);
+}
+
+.detection-table tbody tr.selected-row td {
+  background: var(--accent-tint);
+}
+
+.detection-table thead {
+  background: transparent;
+}
+
+/* ============ Notices ============ */
+
+.error-banner {
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--red-tint);
+  color: var(--red);
+}
+
+.demo-notice,
+.review-callout,
+.map-status {
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--fill);
+  color: var(--ink-2);
+  font-size: 0.875rem;
+}
+
+.review-callout {
+  background: var(--purple-tint);
+  color: var(--purple);
+}
+
+.map-status {
+  box-shadow: var(--shadow-float);
+  background: rgb(255 255 255 / 92%);
+  backdrop-filter: saturate(180%) blur(16px);
+}
+
+.empty-state {
+  color: var(--muted);
+}
+
+/* ============ Upload page ============ */
+
+.job-details .detail-label,
+.issue-facts dt,
+.review-details span,
+.preview-details p strong {
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.job-details code {
+  color: var(--ink);
+  font-size: 0.8125rem;
+}
+
+.annotated-grid {
+  gap: 14px;
+}
+
+.annotated-image,
+.evidence-thumbnail,
+.review-evidence-image,
+.preview-image .preview-evidence {
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--fill);
+}
+
+/* ============ Overview ============ */
+
+.workspace-layout .overview-page {
+  display: grid;
+  gap: 20px;
+}
+
+.workspace-layout .overview-page .intro {
+  padding-bottom: 8px;
+}
+
+.workspace-layout .overview-page .panel {
+  margin: 0;
+  padding: 32px;
+}
+
+.workspace-layout .overview-page .panel h2 {
+  margin: 0 0 8px;
+  font-size: 1.5rem;
+  letter-spacing: -0.02em;
+}
+
+.workspace-layout .overview-page .panel p {
+  max-width: 62ch;
+  margin: 0;
+  color: var(--muted);
+  font-size: 1rem;
+}
+
+.workspace-layout .overview-page .page-navigation {
+  margin-top: 18px;
+}
+
+/* ============ Issue map ============ */
+
+.issue-map-layout {
+  grid-template-columns: 250px minmax(0, 1fr) 320px;
+  gap: 20px;
+}
+
+.issue-map {
+  border: 0;
+  border-radius: var(--radius-lg);
+  box-shadow: 0 0 0 1px var(--hairline);
+  overflow: hidden;
+}
+
+.issue-filters,
+.issue-panel {
+  padding: 22px;
+}
+
+.issue-filters legend {
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.issue-filters fieldset {
+  gap: 8px;
+  margin-bottom: 18px;
+}
+
+.check-row {
+  font-size: 0.875rem;
+}
+
+.check-row input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--accent);
+}
+
+/* The legend floats over the map as a compact, collapsed chip. */
+.issue-legend {
+  bottom: 16px;
+  left: 16px;
+  max-width: min(520px, calc(100% - 32px));
+  max-height: calc(100% - 32px);
+  overflow: auto;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: rgb(255 255 255 / 92%);
+  backdrop-filter: saturate(180%) blur(16px);
+  -webkit-backdrop-filter: saturate(180%) blur(16px);
+  box-shadow: var(--shadow-float);
+  font-size: 0.8125rem;
+}
+
+.issue-legend summary {
+  font-weight: 600;
+  list-style-position: inside;
+}
+
+.issue-legend[open] {
+  padding-bottom: 12px;
+}
+
+.legend-groups h3 {
+  color: var(--muted);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.leaflet-control-zoom {
+  border: 0 !important;
+  border-radius: var(--radius-md) !important;
+  overflow: hidden;
+  box-shadow: var(--shadow-float) !important;
+}
+
+.leaflet-control-zoom a {
+  color: var(--ink) !important;
+}
+
+.issue-facts dd {
+  color: var(--ink);
+  font-size: 0.9375rem;
+}
+
+/* ============ Issue detail ============ */
+
+.issue-detail-heading {
+  align-items: center;
+  gap: 16px;
+  padding-top: 16px;
+}
+
+.issue-detail-heading .issue-symbol svg {
+  width: 48px;
+  height: 48px;
+}
+
+tr.type-differs td {
+  background: rgb(114 50 168 / 4%);
+}
+
+tr.evidence-row td {
+  background: var(--fill);
+}
+
+/* ============ Detections register ============ */
+
+.detections-page {
+  padding-bottom: 0;
+}
+
+.detections-header {
+  margin: 0;
+}
+
+.demo-notice {
+  margin-bottom: 20px;
+  padding: 14px 18px;
+}
+
+.detections-stats {
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.detections-page .stat-card {
+  padding: 20px 22px;
+}
+
+.detections-page .stat-card p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+
+.detections-page .stat-card h2 {
+  margin: 6px 0 4px;
+  color: var(--ink);
+  font-size: 2.25rem;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+}
+
+.detections-page .stat-card span {
+  color: var(--muted-2);
+  font-size: 0.75rem;
+}
+
+.detections-layout {
+  gap: 20px;
+  grid-template-columns: minmax(0, 1fr) 300px;
+}
+
+.detection-register,
+.detection-preview {
+  padding: 24px;
+}
+
+.detection-tabs {
+  gap: 6px;
+  margin-bottom: 16px;
+  padding: 4px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--fill);
+  width: fit-content;
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+/* Segmented control, like apple.com's tab switchers. */
+.detection-tabs button {
+  min-height: 32px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--ink-2);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.detection-tabs button:hover {
+  color: var(--ink);
+}
+
+.detection-tabs button.active {
+  border: 0;
+  background: var(--surface);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 12%);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.detection-controls {
+  gap: 12px;
+}
+
+.detection-filters {
+  gap: 10px;
+}
+
+.detection-filters select {
+  min-height: 40px;
+  padding: 0 34px 0 14px;
+  font-size: 0.875rem;
+}
+
+.preview-image {
+  min-height: 180px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--fill);
+}
+
+.preview-details h3 {
+  font-size: 1.25rem;
+  letter-spacing: -0.015em;
+}
+
+.open-review-button {
+  width: 100%;
+  margin-top: 18px;
+}
+
+.detection-footer-note {
+  margin-top: 20px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--fill);
+  color: var(--muted);
+}
+
+/* ============ Detection review ============ */
+
+.review-layout {
+  gap: 20px;
+}
+
+.review-panel {
+  border: 0;
+}
+
+.review-evidence-placeholder {
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--fill);
+  color: var(--muted);
+}
+
+.review-details > div {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--hairline);
+}
+
+.review-details > div:last-child {
+  border-bottom: 0;
+}
+
+.review-details strong {
+  color: var(--ink);
+  font-weight: 500;
+}
+
+.review-validation {
+  margin-top: 20px;
+}
+
+.review-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.review-confirmation {
+  margin-top: 16px;
+  padding: 12px 16px;
+  border-radius: var(--radius-md);
+  background: var(--green-tint);
+  color: var(--green);
+  font-size: 0.875rem;
+}
+
+/* ============ Sign-in ============ */
+
+.login-page {
+  min-height: 100vh;
+  padding: 24px;
+  background: var(--fill);
+}
+
+.login-card {
+  max-width: 420px;
+  padding: 44px 40px 36px;
+  border: 0;
+  border-radius: var(--radius-xl);
+  background: var(--surface);
+  box-shadow: 0 0 0 1px var(--hairline), 0 12px 40px rgb(0 0 0 / 6%);
+}
+
+.login-brand {
+  margin-bottom: 28px;
+  color: var(--ink);
+  font-size: 1.25rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.login-brand img {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+}
+
+.login-heading {
+  margin-bottom: 26px;
+  text-align: center;
+}
+
+.login-heading h1 {
+  margin: 0 0 8px;
+  font-size: 1.75rem;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+}
+
+.login-heading p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+
+.login-field {
+  gap: 6px;
+  margin-bottom: 16px;
+}
+
+.login-submit {
+  width: 100%;
+  margin-top: 8px;
+}
+
+.login-error {
+  margin: 0 0 14px;
+  padding: 10px 14px;
+  border-radius: var(--radius-md);
+  background: var(--red-tint);
+  color: var(--red);
+  font-size: 0.875rem;
+}
+
+.login-switch {
+  margin-top: 22px;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.login-switch-button {
+  color: var(--accent-dark);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.login-switch-button:hover {
+  text-decoration: underline;
+}
+
+.auth-status {
+  background: var(--canvas);
+}
+
+/* ============ Responsive ============ */
+
+@media (max-width: 1240px) {
+  .issue-map-layout {
+    grid-template-columns: 230px minmax(0, 1fr);
+  }
+
+  .issue-panel {
+    grid-column: 1 / -1;
+  }
+
+  .detections-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 960px) {
+  .detections-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .review-layout,
+  .content-grid,
+  .issue-detail-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Phones and small tablets: the sidebar becomes a compact, translucent top bar. */
+@media (max-width: 800px) {
+  .workspace-layout {
+    flex-direction: column;
+  }
+
+  .workspace-sidebar {
+    position: sticky;
+    top: 0;
+    z-index: 1100;
+    width: 100%;
+    min-width: 0;
+    height: auto;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    border-right: 0;
+    border-bottom: 1px solid var(--hairline);
+    background: rgb(255 255 255 / 85%);
+  }
+
+  .sidebar-brand {
+    padding: 12px 16px;
+    font-size: 1rem;
+  }
+
+  .sidebar-brand img {
+    width: 26px;
+    height: 26px;
+  }
+
+  .sidebar-workspace,
+  .sidebar-caption,
+  .sidebar-footer .account-identity {
+    display: none;
+  }
+
+  .sidebar-footer {
+    display: block;
+    margin: 0;
+    padding: 0 16px 0 0;
+    border: 0;
+  }
+
+  .sign-out-button {
+    width: auto;
+    min-height: 30px;
+    padding: 4px 12px;
+    font-size: 0.75rem;
+  }
+
+  .sidebar-navigation {
+    grid-column: 1 / -1;
+    flex-direction: row;
+    gap: 4px;
+    overflow-x: auto;
+    padding: 0 12px 10px;
+    scrollbar-width: none;
+  }
+
+  .sidebar-navigation::-webkit-scrollbar {
+    display: none;
+  }
+
+  .sidebar-link {
+    flex: none;
+    min-height: 32px;
+    padding: 0 12px;
+    font-size: 0.8125rem;
+    white-space: nowrap;
+  }
+
+  .workspace-layout .workspace-main {
+    padding: 0 16px;
+  }
+
+  .intro,
+  .detections-header,
+  .review-heading,
+  .issue-map-heading,
+  .issue-detail-heading {
+    padding: 28px 0 20px;
+  }
+
+  .issue-map-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .upload-panel,
+  .job-panel,
+  .results-panel,
+  .issue-detail-facts,
+  .issue-detail-evidence,
+  .review-panel,
+  .detection-register,
+  .detection-preview,
+  .workspace-layout .overview-page .panel {
+    padding: 20px;
+  }
+
+  .login-card {
+    padding: 32px 24px 28px;
+  }
+}
+
+@media (max-width: 500px) {
+  .detections-stats {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .field-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .workspace-sidebar,
+  .issue-legend,
+  .map-status {
+    background: var(--surface);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}
+
+/* Sentence case everywhere, as on apple.com: labels arrive as display text. */
+td strong,
+.result-count {
+  text-transform: none;
+}
+
+.status-pill {
+  text-transform: capitalize;
+}
+
+/* ============ Issue map: full-width map with a floating detail card ============ */
+
+.issue-map-layout {
+  grid-template-columns: 260px minmax(0, 1fr);
+  grid-template-areas: "filters map";
+  gap: 20px;
+}
+
+.issue-map-layout > .issue-filters {
+  grid-area: filters;
+}
+
+.issue-map-layout > .issue-map-stage {
+  grid-area: map;
+}
+
+/* The selected issue floats over the map's top-right corner, like a place
+   card in Apple Maps, instead of taking a third column. */
+.issue-map-layout > .issue-panel {
+  grid-area: map;
+  z-index: 1001;
+  align-self: start;
+  justify-self: end;
+  width: min(330px, calc(100% - 24px));
+  max-height: calc(100% - 24px);
+  margin: 12px;
+  overflow: auto;
+  background: rgb(255 255 255 / 94%);
+  backdrop-filter: saturate(180%) blur(20px);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  box-shadow: var(--shadow-float);
+}
+
+.issue-map {
+  height: min(76vh, 820px);
+  min-height: 480px;
+}
+
+@media (max-width: 1240px) {
+  .issue-map-layout > .issue-panel {
+    grid-column: auto;
+  }
+}
+
+@media (max-width: 900px) {
+  .issue-map-layout {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "map" "panel" "filters";
+  }
+
+  .issue-map-layout > .issue-panel {
+    grid-area: panel;
+    width: 100%;
+    max-height: none;
+    margin: 0;
+    background: var(--surface);
+    backdrop-filter: none;
+    box-shadow: 0 0 0 1px var(--hairline);
+  }
+
+  .issue-map {
+    height: 60vh;
+    min-height: 360px;
+  }
+}
+
+/* ============ Issue detail refinements ============ */
+
+/* Facts read as a two-column spec sheet. */
+.issue-detail-facts .issue-facts {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px 28px;
+  margin: 0;
+}
+
+.issue-detail-facts a,
+.issue-detail-facts .link-button-inline {
+  text-decoration: none;
+}
+
+/* Wide detection tables wrap their text instead of running off the card;
+   badges and numbers stay on one line. */
+.issue-detail-page td,
+.results-panel td {
+  white-space: normal;
+}
+
+.issue-detail-page td :is(.severity, .differs-badge, .status-pill),
+.results-panel td :is(.severity, .status-pill) {
+  white-space: nowrap;
+}
+
+.issue-detail-page td:first-child {
+  min-width: 150px;
+}
+
+/* ============ Detections: full-width register below 1500px ============ */
+
+@media (max-width: 1499px) {
+  .detections-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* The preview becomes a wide card: image left, details right. */
+  .detection-preview {
+    display: grid;
+    grid-template-columns: minmax(240px, 360px) minmax(0, 1fr);
+    column-gap: 28px;
+    align-items: start;
+  }
+
+  .detection-preview > .preview-heading {
+    grid-column: 1 / -1;
+  }
+
+  .detection-preview > .preview-image {
+    grid-column: 1;
+  }
+
+  .detection-preview > .preview-details {
+    grid-column: 2;
+    grid-row: 2 / span 3;
+  }
+
+  .detection-preview > .open-review-button {
+    grid-column: 1;
+  }
+}
+
+@media (max-width: 700px) {
+  .detection-preview {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .detection-preview > .preview-details {
+    grid-column: 1;
+    grid-row: auto;
+  }
+}
+
+/* ============ Detection review refinements ============ */
+
+/* The page stylesheet styles these with a more specific selector. */
+.review-actions :is(.review-validate-button, .review-reject-button, .review-cancel-button) {
+  min-height: 44px;
+  padding: 0 22px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  font-size: 0.9375rem;
+  font-weight: 500;
+}
+
+.review-actions .review-validate-button {
+  background: var(--accent);
+  color: #fff;
+}
+
+.review-actions .review-validate-button:hover:not(:disabled) {
+  background: var(--accent-hover);
+}
+
+.review-actions .review-reject-button {
+  background: var(--red-tint);
+  color: var(--red);
+}
+
+.review-actions .review-cancel-button {
+  display: inline-flex;
+  align-items: center;
+  background: transparent;
+  color: var(--accent-dark);
+  text-decoration: none;
+}
+
+.review-actions .review-cancel-button:hover {
+  background: var(--fill);
+}
+
+.review-actions :is(.review-validate-button, .review-reject-button):disabled {
+  background: var(--fill);
+  color: var(--muted-2);
+  cursor: default;
+}
+
+/* Back/forward buttons sit right above the heading. */
+.page-navigation + .review-heading,
+.back-link + .issue-detail-heading {
+  padding-top: 20px;
+}
+
+/* ============ Phone refinements ============ */
+
+@media (max-width: 800px) {
+  /* Brand on the left, sign out on the right, navigation underneath. */
+  .workspace-sidebar > .sidebar-brand {
+    grid-row: 1;
+    grid-column: 1;
+  }
+
+  .workspace-sidebar > .sidebar-footer {
+    grid-row: 1;
+    grid-column: 2;
+    justify-self: end;
+  }
+
+  .workspace-sidebar > .sidebar-navigation {
+    grid-row: 2;
+  }
+
+  .sidebar-footer .account-menu {
+    display: block;
+  }
+}
+
+@media (max-width: 500px) {
+  /* Stats stay a compact 2 x 2 grid instead of four tall cards. */
+  .detections-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .detections-page .stat-card {
+    padding: 14px 16px;
+  }
+
+  .detections-page .stat-card h2 {
+    font-size: 1.75rem;
+  }
+
+  .detections-page .stat-card span {
+    display: none;
+  }
+}
+
+/* Segmented tabs never wrap; on narrow screens they scroll sideways. */
+.detection-tabs {
+  display: flex;
+  flex-wrap: nowrap;
+  scrollbar-width: none;
+}
+
+.detection-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.detection-tabs button {
+  flex: none;
+}
+
+.register-heading > span,
+.preview-heading > span,
+.issue-map-actions .result-count {
+  white-space: nowrap;
+}

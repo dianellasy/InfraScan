@@ -9,8 +9,8 @@
   display: flex;
   flex-direction: column;
 
-  background: #ffffff;
-  border-right: 1px solid #e2e8f0;
+  background: var(--surface);
+  border-right: 1px solid var(--hairline);
 }
 
 /* Logo and project name */
@@ -21,12 +21,12 @@
 
   padding: 22px 20px;
 
-  color: #1d2939;
+  color: var(--ink);
   font-size: 21px;
   font-weight: 700;
   text-decoration: none;
 
-  border-bottom: 1px solid #edf0f3;
+  border-bottom: 1px solid var(--hairline);
 }
 
 .sidebar-brand img {
@@ -43,7 +43,7 @@
   margin: 20px 16px;
   padding: 14px;
 
-  background: #f3f5f8;
+  background: var(--fill);
   border-radius: 8px;
 }
 
@@ -54,7 +54,7 @@
 /* Small section labels */
 .sidebar-caption {
   margin: 0;
-  color: #8a99ad;
+  color: var(--muted-2);
 
   font-size: 10px;
   font-weight: 700;
@@ -84,7 +84,7 @@
 
   border-radius: 6px;
 
-  color: #64748b;
+  color: var(--muted);
   font-size: 13px;
   font-weight: 500;
   text-decoration: none;
@@ -93,19 +93,19 @@
 }
 
 .sidebar-link:hover {
-  background: #f1f5f9;
-  color: #1d4f91;
+  background: var(--fill);
+  color: var(--accent-dark);
 }
 
 /* Highlights selected route by user */
 .sidebar-link-active {
-  background: #eaf2ff;
-  color: #285fa9;
+  background: var(--accent-tint);
+  color: var(--accent);
   font-weight: 700;
 }
 
 .sidebar-link:focus-visible {
-  outline: 2px solid #285fa9;
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 
@@ -118,7 +118,7 @@
   margin-top: auto;
   padding: 20px;
 
-  border-top: 1px solid #edf0f3;
+  border-top: 1px solid var(--hairline);
 }
 
 .sidebar-footer strong {
@@ -127,7 +127,7 @@
 
 .sidebar-footer span {
   font-size: 11px;
-  color: #8a99ad;
+  color: var(--muted-2);
 }
 
 /* Small screens: switch the sidebar to a
@@ -181,7 +181,7 @@
 .workspace-layout .topbar {
   min-height: 64px;
   padding: 12px 32px;
-  border-bottom: 1px solid #e4e9f0;
+  border-bottom: 1px solid var(--hairline);
   box-sizing: border-box;
 }
 

@@ -11,6 +11,24 @@ Start here:
 - [DEPLOYMENT.md](DEPLOYMENT.md): setting up the server, deploying changes, backups, managing accounts.
 - The sections below are the detailed API and data contracts.
 
+## Frontend design
+
+The web app follows apple.com's visual language: a pure white canvas, true neutral grays, one blue
+(`#0071e3`) for actions, pill-shaped buttons, large headings with tight letter-spacing, and color
+only where it means something (severity and review status).
+
+- **Tokens** (`frontend/InfraScan frontend/src/index.css`): every color, radius and shadow is a CSS
+  variable (`--ink`, `--muted`, `--fill`, `--hairline`, `--accent`, `--red`, `--radius-lg`, ...).
+  Use these; do not add raw hex colors to component styles.
+- **Theme** (`src/theme.css`, loaded last): app layout (sidebar, page width and spacing),
+  cards, buttons, form fields, badges, tables, and the responsive rules. Page stylesheets keep
+  only page-specific structure.
+- **Type:** SF Pro on Apple devices (system font); Inter (bundled, no external requests) elsewhere.
+- **Layout:** a sidebar on desktop that becomes a translucent top bar on phones; page content is
+  capped at 1320 px; tables wrap or scroll inside their card and never push the page sideways.
+- **Badges:** red = critical / rejected, orange = moderate / in progress, yellow = minor,
+  green = accepted / validated / completed, purple = needs review.
+
 ## Branching
 
 `main` is the source of truth. `frontend-dev` and `backend-dev` are the long-lived development branches.

@@ -3,7 +3,7 @@ import { IssueSymbol } from "./IssueSymbol.tsx";
 
 export function IssueLegend() {
   return (
-    <details className="issue-legend" open>
+    <details className="issue-legend">
       <summary>Legend</summary>
       <div className="legend-groups">
         <section>

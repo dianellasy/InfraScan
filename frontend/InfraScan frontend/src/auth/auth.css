@@ -60,7 +60,7 @@
 }
 
 .sign-out-button:hover {
-  background: #edf1ef;
+  background: var(--fill);
 }
 
 @media (max-width: 720px) {
