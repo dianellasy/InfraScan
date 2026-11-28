@@ -103,6 +103,7 @@ function App({ jobId }: { jobId?: string }) {
   const [error, setError] = useState("");
   const [metadataNote, setMetadataNote] = useState("");
   const [locating, setLocating] = useState(false);
+  const [locationNote, setLocationNote] = useState("");
   const activeJobId = job?.job_id;
 
   /** Fill capture time and GPS from the photo's EXIF, when it has them. */
@@ -132,19 +133,53 @@ function App({ jobId }: { jobId?: string }) {
       setError("This browser can't share its location. Enter the coordinates instead.");
       return;
     }
+    if (!window.isSecureContext) {
+      setLocationNote("Location needs a secure (https) page. Enter the coordinates instead.");
+      return;
+    }
     setLocating(true);
+    setLocationNote("");
+
+    const succeed = (position: GeolocationPosition) => {
+      setLatitude(position.coords.latitude.toFixed(6));
+      setLongitude(position.coords.longitude.toFixed(6));
+      if (!capturedAt) setCapturedAt(toDateTimeLocal(new Date()));
+      setLocationNote(
+        `Location filled (accurate to about ${Math.round(position.coords.accuracy)} m).`,
+      );
+      setLocating(false);
+    };
+    const fail = (positionError: GeolocationPositionError) => {
+      setLocating(false);
+      if (positionError.code === positionError.PERMISSION_DENIED) {
+        setLocationNote(
+          "Location is blocked. Allow it for this site (the icon at the left of the address bar), and on Windows turn on Settings › Privacy & security › Location, then try again.",
+        );
+      } else if (positionError.code === positionError.TIMEOUT) {
+        setLocationNote("Getting your location took too long. Try again, or enter the coordinates.");
+      } else {
+        setLocationNote(
+          "Your device couldn't find its location. Check that location services are on, or enter the coordinates.",
+        );
+      }
+    };
+
+    // Ask for a quick network-based fix first; desktops often have no GPS, and a
+    // high-accuracy request there can hang until it times out.
     navigator.geolocation.getCurrentPosition(
-      (position) => {
-        setLatitude(position.coords.latitude.toFixed(6));
-        setLongitude(position.coords.longitude.toFixed(6));
-        if (!capturedAt) setCapturedAt(toDateTimeLocal(new Date()));
-        setLocating(false);
+      succeed,
+      (firstError) => {
+        if (firstError.code === firstError.PERMISSION_DENIED) {
+          fail(firstError);
+          return;
+        }
+        navigator.geolocation.getCurrentPosition(succeed, fail, {
+          enableHighAccuracy: true,
+          timeout: 20000,
+          maximumAge: 0,
+        });
       },
-      () => {
-        setError("Couldn't get your location. Enter the coordinates instead.");
-        setLocating(false);
-      },
-      { enableHighAccuracy: true, timeout: 10000 },
+      { enableHighAccuracy: false, timeout: 10000, maximumAge: 60000 },
     );
   }
   const videoSelected = file !== null && isVideoFile(file);
@@ -440,6 +475,11 @@ function App({ jobId }: { jobId?: string }) {
                 >
                   {locating ? "Getting location…" : "Use my current location"}
                 </button>
+                {locationNote && (
+                  <p className="location-note" role="status">
+                    {locationNote}
+                  </p>
+                )}
               </div>
             )}
 

@@ -1626,3 +1626,11 @@ td strong,
 .issue-map-actions .result-count {
   white-space: nowrap;
 }
+
+/* Result of "Use my current location", shown right under the button. */
+.location-note {
+  margin: 10px 0 0;
+  color: var(--muted);
+  font-size: 0.875rem;
+  line-height: 1.45;
+}

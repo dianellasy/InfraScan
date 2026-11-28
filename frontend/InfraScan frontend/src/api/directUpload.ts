@@ -32,11 +32,20 @@ export async function uploadAndSubmit<T>(
     body: JSON.stringify({ content_type: contentType, size_bytes: file.size }),
   });
 
-  const stored = await fetch(ticket.upload_url, {
-    method: ticket.method,
-    headers: ticket.headers,
-    body: file,
-  });
+  let stored: Response;
+  try {
+    stored = await fetch(ticket.upload_url, {
+      method: ticket.method,
+      headers: ticket.headers,
+      body: file,
+    });
+  } catch {
+    // A network-level failure here almost always means the storage bucket has
+    // no CORS rule for this site, so the browser blocked the request.
+    throw new Error(
+      "The file couldn't reach storage. The storage bucket isn't accepting uploads from this site yet (CORS); ask the project admin. Check your connection if this keeps happening.",
+    );
+  }
   if (!stored.ok) {
     throw new Error(`Upload to storage failed (${stored.status}). Please try again.`);
   }
