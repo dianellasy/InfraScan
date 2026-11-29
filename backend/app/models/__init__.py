@@ -22,8 +22,10 @@ from app.models.issue import (
     issue_point,
 )
 from app.models.media import EvidenceMedia, InputMedia
+from app.models.user import AuthSession, User
 
 __all__ = [
+    "AuthSession",
     "Base",
     "DETECTION_SEVERITIES",
     "DetectionRecord",
@@ -43,5 +45,6 @@ __all__ = [
     "IssueTypeCode",
     "MODEL_CLASS_ISSUE_TYPES",
     "NAMING_CONVENTION",
+    "User",
     "issue_point",
 ]

@@ -1,9 +1,8 @@
 import { Fragment, useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
-import type { Session } from "@supabase/supabase-js";
 import { Login } from "../pages/Login.tsx";
 import { AuthContext, type AuthContextValue } from "./AuthContext.ts";
+import { auth, authConfigError, type AuthError, type Session } from "./authClient.ts";
 import { onUnauthorized } from "./session.ts";
-import { supabase, supabaseConfigError } from "./supabaseClient.ts";
 import "./auth.css";
 
 type GateState =
@@ -12,27 +11,23 @@ type GateState =
   | { status: "signed-in"; session: Session };
 
 const SESSION_EXPIRED = "Your session has expired. Sign in again to continue.";
+const UNREACHABLE = "Unable to reach InfraScan. Check your connection and try again.";
 
-function signInErrorMessage(error: { message?: string; code?: string; status?: number }): string {
-  if (error.code === "invalid_credentials" || error.status === 400) {
-    return "The email address or password is incorrect.";
-  }
-  if (error.code === "email_not_confirmed") {
-    return "Confirm your email address before signing in.";
-  }
-  return error.message || "Unable to sign in. Try again.";
+function authErrorMessage(error: AuthError, mode: "sign-in" | "sign-up"): string {
+  if (error.code === "INVALID_CREDENTIALS") return "The email address or password is incorrect.";
+  if (error.code === "RATE_LIMITED") return "Too many attempts. Wait a few minutes and try again.";
+  if (error.code === "EMAIL_TAKEN") return "An account already uses this email. Sign in instead.";
+  if (error.code === "SIGN_UP_DISABLED") return "Sign-up is closed. Ask an administrator for an account.";
+  return error.message || (mode === "sign-up" ? "Unable to create the account." : "Unable to sign in.");
 }
 
-/** Renders `children` only for a signed-in Supabase user; otherwise the sign-in page. */
+/** Renders `children` only for a signed-in user; otherwise the sign-in page. */
 export function AuthGate({ children }: { children: ReactNode }) {
-  const [state, setState] = useState<GateState>(() =>
-    supabase ? { status: "restoring" } : { status: "signed-out", notice: null },
-  );
-  const [signingIn, setSigningIn] = useState(false);
-  const [signInError, setSignInError] = useState<string | null>(null);
+  const [state, setState] = useState<GateState>({ status: "restoring" });
+  const [working, setWorking] = useState(false);
+  const [authError, setAuthError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!supabase) return;
     let active = true;
     const apply = (session: Session | null) => {
       if (!active) return;
@@ -42,13 +37,12 @@ export function AuthGate({ children }: { children: ReactNode }) {
       });
     };
 
-    void supabase.auth.getSession().then(({ data }) => apply(data.session));
-    // Only records state: calling Supabase from inside this callback can deadlock.
-    const { data } = supabase.auth.onAuthStateChange((_event, session) => apply(session));
+    void auth.getSession().then(({ data }) => apply(data.session));
+    const { data } = auth.onAuthStateChange((_event, session) => apply(session));
     const stopListening = onUnauthorized(() => {
       if (!active) return;
       setState({ status: "signed-out", notice: SESSION_EXPIRED });
-      void supabase?.auth.signOut({ scope: "local" });
+      void auth.signOut({ scope: "local" });
     });
     return () => {
       active = false;
@@ -57,35 +51,48 @@ export function AuthGate({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  const signIn = useCallback(async (email: string, password: string) => {
-    if (!supabase) return;
-    setSigningIn(true);
-    setSignInError(null);
-    try {
-      const { data, error } = await supabase.auth.signInWithPassword({ email, password });
-      if (error) {
-        setSignInError(signInErrorMessage(error));
-      } else if (data.session) {
-        setState({ status: "signed-in", session: data.session });
+  const submit = useCallback(
+    async (mode: "sign-in" | "sign-up", email: string, password: string) => {
+      setWorking(true);
+      setAuthError(null);
+      try {
+        const { data, error } =
+          mode === "sign-up"
+            ? await auth.signUp({ email, password })
+            : await auth.signInWithPassword({ email, password });
+        if (error) {
+          setAuthError(authErrorMessage(error, mode));
+        } else if (data.session) {
+          setState({ status: "signed-in", session: data.session });
+        }
+      } catch {
+        setAuthError(UNREACHABLE);
+      } finally {
+        setWorking(false);
       }
-    } catch {
-      setSignInError("Unable to reach the sign-in service. Check your connection and try again.");
-    } finally {
-      setSigningIn(false);
-    }
-  }, []);
+    },
+    [],
+  );
+
+  const signIn = useCallback(
+    (email: string, password: string) => void submit("sign-in", email, password),
+    [submit],
+  );
+  const signUp = useCallback(
+    (email: string, password: string) => void submit("sign-up", email, password),
+    [submit],
+  );
 
   const signOut = useCallback(async () => {
     // A job or Issue link from this session should not carry over to the next user.
     window.location.hash = "#/";
     setState({ status: "signed-out", notice: null });
-    if (!supabase) return;
     try {
-      // A failed server-side revocation would otherwise leave the session stored.
-      const { error } = await supabase.auth.signOut();
-      if (error) await supabase.auth.signOut({ scope: "local" });
+      // A failed server-side revocation must still clear the stored session.
+      const { error } = await auth.signOut();
+      if (error) await auth.signOut({ scope: "local" });
     } catch {
-      await supabase.auth.signOut({ scope: "local" });
+      await auth.signOut({ scope: "local" });
     }
   }, []);
 
@@ -95,11 +102,11 @@ export function AuthGate({ children }: { children: ReactNode }) {
     [session, signOut],
   );
 
-  if (supabaseConfigError !== null) {
+  if (authConfigError !== null) {
     return (
       <main className="auth-status" role="alert">
         <h1>Sign-in is not configured</h1>
-        <p>{supabaseConfigError}</p>
+        <p>{authConfigError}</p>
       </main>
     );
   }
@@ -112,7 +119,9 @@ export function AuthGate({ children }: { children: ReactNode }) {
   }
   if (context === null) {
     const notice = state.status === "signed-out" ? state.notice : null;
-    return <Login onSignIn={signIn} loading={signingIn} error={signInError ?? notice} />;
+    return (
+      <Login onSignIn={signIn} onSignUp={signUp} loading={working} error={authError ?? notice} />
+    );
   }
   return (
     <AuthContext.Provider value={context}>

@@ -12,7 +12,7 @@ import {
   stubFetch,
 } from "../test/fixtures.ts";
 import { moveFakeMap, resetFakeMap } from "../test/reactLeafletMock.tsx";
-import { fakeSession, setStoredSession } from "../test/supabaseMock.ts";
+import { fakeSession, setStoredSession } from "../test/authMock.ts";
 import { formatDateTime } from "./format.ts";
 import { IssueMapPage } from "./IssueMapPage.tsx";
 

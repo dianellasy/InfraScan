@@ -1,0 +1,4 @@
+# Shell scripts and server config must keep LF line endings on every OS.
+*.sh text eol=lf
+deploy/Caddyfile text eol=lf
+deploy/*.example text eol=lf

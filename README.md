@@ -2,8 +2,32 @@
 
 Road Infrastructure Issue Detection System
 
-Current Phase:
-	- MVP. Deployment to Vercel: see [DEPLOYMENT.md](DEPLOYMENT.md)
+**Status: MVP deployed.**
+- Website: https://infrascan-web.vercel.app (frontend on Vercel)
+- API: https://155-138-236-67.sslip.io (backend on a Vultr server; API docs at `/docs`)
+
+Start here:
+- [SYSTEM.md](SYSTEM.md): how the whole system works (architecture, upload flow, accounts and roles, data, model, decisions).
+- [DEPLOYMENT.md](DEPLOYMENT.md): setting up the server, deploying changes, backups, managing accounts.
+- The sections below are the detailed API and data contracts.
+
+## Frontend design
+
+The web app follows apple.com's visual language: a pure white canvas, true neutral grays, one blue
+(`#0071e3`) for actions, pill-shaped buttons, large headings with tight letter-spacing, and color
+only where it means something (severity and review status).
+
+- **Tokens** (`frontend/InfraScan frontend/src/index.css`): every color, radius and shadow is a CSS
+  variable (`--ink`, `--muted`, `--fill`, `--hairline`, `--accent`, `--red`, `--radius-lg`, ...).
+  Use these; do not add raw hex colors to component styles.
+- **Theme** (`src/theme.css`, loaded last): app layout (sidebar, page width and spacing),
+  cards, buttons, form fields, badges, tables, and the responsive rules. Page stylesheets keep
+  only page-specific structure.
+- **Type:** SF Pro on Apple devices (system font); Inter (bundled, no external requests) elsewhere.
+- **Layout:** a sidebar on desktop that becomes a translucent top bar on phones; page content is
+  capped at 1320 px; tables wrap or scroll inside their card and never push the page sideways.
+- **Badges:** red = critical / rejected, orange = moderate / in progress, yellow = minor,
+  green = accepted / validated / completed, purple = needs review.
 
 ## Branching
 
@@ -24,7 +48,7 @@ git checkout -b <your-branch-name>
 - [-] API Design and Interface Definitions (DONE - 10/12)
 - [-] Technology Stack and Justifications (DONE - 10/12)
 - [-] Database Schema / ERD (DONE - 12/14)
-- [ ] Deployment Architecture (proposed edge, cloud, or hybrid) (TBD)
+- [-] Deployment Architecture (DONE - 11/29): one Vultr server (Docker Compose) for the backend, Vercel for the frontend; see SYSTEM.md
 
 Still need to consider
 - main statistics to display
@@ -76,28 +100,37 @@ Install backend dependencies with `python -m pip install -r backend/requirements
 Run the API from the backend directory with `uvicorn main:app --reload`; the
 interactive API schema is available at `/docs`.
 
-### Authentication (Supabase Auth only)
+### Authentication (InfraScan accounts)
 
-InfraScan uses **Supabase only for authentication**. Application data stays in
-the existing PostgreSQL database (`DATABASE_URL`). Media stays in Cloudflare R2.
-There is no Supabase Postgres migration, no PostGIS, no Supabase RLS, and no
-backend connection to Supabase's database. The API never needs
-`SUPABASE_JWT_SECRET`, a private key, or a service-role / secret key.
+The API has its own accounts (no Supabase). Users sign up or sign in with
+email and password; passwords are stored as argon2id hashes in the `users`
+table. Application data stays in PostgreSQL and media in Cloudflare R2.
 
-Access tokens are **ES256** (ECC P-256) JWTs. FastAPI verifies them locally
-against the project's public JWKS at
-`https://<project-ref>.supabase.co/auth/v1/.well-known/jwks.json`. Verification
-checks signature, `kid`, issuer (`<SUPABASE_URL>/auth/v1`), audience
+| Endpoint | Purpose |
+| --- | --- |
+| `POST /api/v1/auth/register` | Create a citizen account and sign in (`AUTH_ALLOW_SIGNUP=0` closes it) |
+| `POST /api/v1/auth/login` | Email and password to a session |
+| `POST /api/v1/auth/refresh` | Single-use refresh token to a new access + refresh token |
+| `POST /api/v1/auth/logout` | Revoke the session's refresh token |
+| `GET /api/v1/auth/me` | The caller's user ID and role |
+
+A session is a 15-minute **HS256** access token signed with `AUTH_JWT_SECRET`
+(at least 32 bytes) plus a 30-day refresh token. Only the refresh token's
+SHA-256 hash is stored (`auth_sessions`); each refresh revokes it and issues a
+new one, and presenting a revoked one again revokes all of that user's
+sessions. Verification checks signature, issuer (`infrascan-api`), audience
 (`authenticated`), expiration, and a UUID `sub`. Missing or invalid tokens
-return **401** with `WWW-Authenticate: Bearer`. Missing `SUPABASE_URL` or a JWKS
-outage returns **503**, not 401. Access tokens are never logged.
+return **401** with `WWW-Authenticate: Bearer`; a missing or short secret
+returns **503**. Sign-in and sign-up are rate-limited per client address.
+Access tokens are never logged.
 
 #### Supported application roles
 
-Roles are read from the **signed** claim `app_metadata.role` only — never from
-user-editable `user_metadata`. Optional municipality is
+Roles come from the `users` table and are carried in the token's signed
+`app_metadata.role` claim. Optional municipality is
 `app_metadata.municipality_id`. Missing or unsupported roles get least privilege
-(`citizen`).
+(`citizen`). Set roles with `backend/scripts/manage_users.py` (for example
+`python scripts/manage_users.py set-role someone@example.com developer`).
 
 | Role | May submit media | Job / detection / evidence access |
 | --- | --- | --- |
@@ -119,34 +152,25 @@ Initial ownership policy:
    `municipal_administrator` and `developer`.
 6. Cross-user resource access returns **404**, not 403.
 7. `/test` and infrastructure health stay unauthenticated.
-8. Role changes require a **refreshed or new JWT** (sign out/in or wait for
-   supabase-js token refresh after updating `app_metadata` in the Supabase
-   dashboard).
+8. A role change applies at the user's next token refresh (within 15 minutes)
+   or sign-in.
 
 Issues remain shared map/review entities. Evidence thumbnails and supporting
 detections listed under an Issue are filtered to what the caller may open.
 
-`InferenceJob.user_id` is an external Supabase user UUID with **no foreign key**
-to `auth.users`. Authenticated submissions always set it; the column stays
-nullable only for historical rows. Clients must never send `user_id` in
+`InferenceJob.user_id` is the user's ID with **no foreign key**, so jobs created
+under the earlier Supabase user IDs stay readable to privileged roles.
+Authenticated submissions always set it. Clients must never send `user_id` in
 metadata.
 
 #### Local auth setup
 
-1. Create a Supabase project and set JWT signing to **ECC (ES256)** if it is not
-   already.
-2. Copy `.env.example` → `.env` and
-   `frontend/InfraScan frontend/.env.example` → `.env`. Fill placeholders:
-   - Backend / Compose: `SUPABASE_URL`, `CORS_ALLOWED_ORIGINS`
-   - Frontend: `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`
-3. Create test users under Authentication → Users (email/password). Assign roles
-   with a dashboard update of `app_metadata`, for example:
-   ```json
-   { "role": "citizen" }
-   ```
-   or `{ "role": "municipal_administrator", "municipality_id": "stanton" }`.
-4. Apply migrations (`alembic upgrade head`) so `ix_inference_jobs_user_id`
-   exists, then start the API and `npm run dev` in the frontend.
+1. Copy `.env.example` to `.env` and set `AUTH_JWT_SECRET`
+   (`openssl rand -hex 32`) and `CORS_ALLOWED_ORIGINS`.
+2. Apply migrations (`alembic upgrade head`), start the API, and `npm run dev`
+   in the frontend (`VITE_API_BASE_URL` points at the API).
+3. Create an account from the sign-in page, or with
+   `python scripts/manage_users.py create you@example.com --role developer`.
 
 ### Image inference submission contract
 
@@ -882,7 +906,9 @@ applying**:
 | `b2d4f6a81930` | Makes media `data` nullable and requires `data` or `object_storage_key` |
 | `c3e5f7a92041` | Adds nonnegative `evidence_media.frame_timestamp` |
 | `d4f6a8b03152` | Adds `detection_records.observed_at`; fills it from `captured_at` for still-image rows |
-| `e5a7c9d14263` (head) | Indexes `inference_jobs.user_id` for owner-scoped reads (no FK to Supabase Auth) |
+| `e5a7c9d14263` | Indexes `inference_jobs.user_id` for owner-scoped reads (no FK to the user table) |
+| `f6b8d0e2a374` | Adds `issues.review_note`, `reviewed_by`, `reviewed_at` |
+| `a7c9e1f3b485` (head) | Creates `users` and `auth_sessions` (InfraScan accounts) |
 
 All three media revisions preserve existing `BYTEA` rows. Downgrading
 `b2d4f6a81930` refuses to run while R2-only media rows exist, because their
@@ -974,7 +1000,8 @@ without `ffmpeg`/`ffprobe`; the ExifTool cross-check is skipped without
 | `tests/test_issue_consolidation.py` | Matching rule (radius in meters, ties, types, statuses, low confidence, unlocated, unmapped), rollback, duplicate delivery, concurrent jobs, advisory lock, index use, backfill, `observed_at` migration |
 | `tests/test_issue_map.py` | Issue map/list/detail/review APIs and the Stanton–Anaheim seed |
 | `tests/test_r2_storage.py` | R2 adapter transfer settings and download caps with a fake S3 client |
-| `tests/test_auth.py` | ES256 JWKS verification, roles, CORS, 401/503, privileged routes (no real Supabase) |
+| `tests/test_auth.py` | Access-token verification, roles, CORS, 401/503, privileged routes |
+| `tests/test_accounts.py` | Sign-up, sign-in, refresh rotation and reuse, sign-out, rate limits, `manage_users.py` |
 | `tests/test_job_ownership.py` | Submission ownership, 404 cross-user isolation, admin override, Issue evidence scoping |
 
 ## Possible Model Evaluation Metric for Model
@@ -995,13 +1022,12 @@ m    | 20.1M | 51.5%    | 183ms
 L    | 25.3M | 53.4%    | 239ms
 
 CORS origins come from `CORS_ALLOWED_ORIGINS` (comma-separated exact origins;
-default `http://localhost:5173`). The `Authorization` header is allowed. Do not
-configure Supabase CORS or Supabase Storage for this app.
+default `http://localhost:5173`). The `Authorization` header is allowed.
 
 ## Local Docker development
 
 Copy `.env.example` to `.env` (and the frontend `.env.example`), fill
-`SUPABASE_URL` and R2 placeholders, then start the API and PostgreSQL:
+`AUTH_JWT_SECRET` and the R2 placeholders, then start the API and PostgreSQL:
 
 ```bash
 cp .env.example .env

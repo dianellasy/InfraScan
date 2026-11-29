@@ -1,9 +1,8 @@
-import { supabase } from "./supabaseClient.ts";
+import { auth } from "./authClient.ts";
 
-/** The current access token; supabase-js refreshes it first when it is about to expire. */
+/** The current access token; refreshed first when it is about to expire. */
 export async function getAccessToken(): Promise<string | null> {
-  if (!supabase) return null;
-  const { data, error } = await supabase.auth.getSession();
+  const { data, error } = await auth.getSession();
   if (error) return null;
   return data.session?.access_token ?? null;
 }

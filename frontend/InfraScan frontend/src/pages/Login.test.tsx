@@ -28,3 +28,27 @@ describe("Login", () => {
     expect(screen.getByRole("button", { name: "Signing in…" })).toBeDisabled();
   });
 });
+
+describe("sign-up", () => {
+  it("switches to account creation and submits through onSignUp", async () => {
+    const onSignIn = vi.fn();
+    const onSignUp = vi.fn();
+    const user = userEvent.setup();
+    render(<Login onSignIn={onSignIn} onSignUp={onSignUp} />);
+
+    await user.click(screen.getByRole("button", { name: "Create an account" }));
+    expect(screen.getByRole("heading", { name: "Create your account" })).toBeInTheDocument();
+    expect(screen.getByLabelText("Password")).toHaveAttribute("autocomplete", "new-password");
+    await user.type(screen.getByLabelText("Email address"), "new@example.test");
+    await user.type(screen.getByLabelText("Password"), "long enough");
+    await user.click(screen.getByRole("button", { name: "Create account" }));
+
+    expect(onSignUp).toHaveBeenCalledWith("new@example.test", "long enough");
+    expect(onSignIn).not.toHaveBeenCalled();
+  });
+
+  it("hides sign-up when it is not offered", () => {
+    render(<Login onSignIn={vi.fn()} />);
+    expect(screen.queryByRole("button", { name: "Create an account" })).not.toBeInTheDocument();
+  });
+});

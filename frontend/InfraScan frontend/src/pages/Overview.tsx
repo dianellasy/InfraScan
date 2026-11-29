@@ -9,7 +9,7 @@ function Overview() {
         <p className="eyebrow">INFRASCAN WORKSPACE</p>
         <h1>Road Infrastructure Monitoring</h1>
         <p>
-          Infrascan helps identify and review road
+          InfraScan helps identify and review road
           infrastructure issues using computer vision.
         </p>
       </section>

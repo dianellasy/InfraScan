@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { onUnauthorized } from "../auth/session.ts";
 import { jsonResponse, stubFetch } from "../test/fixtures.ts";
-import { fakeSession, setStoredSession } from "../test/supabaseMock.ts";
+import { fakeSession, setStoredSession } from "../test/authMock.ts";
 import { endpoints } from "./endpoints.ts";
 import { request } from "./request.ts";
 

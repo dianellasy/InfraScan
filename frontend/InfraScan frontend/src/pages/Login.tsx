@@ -4,11 +4,16 @@ import "./Login.css";
 
 export type LoginProps = {
   onSignIn: (email: string, password: string) => void;
+  /** Offers "Create an account" when provided. */
+  onSignUp?: (email: string, password: string) => void;
   loading?: boolean;
   error?: string | null;
 };
 
-export function Login({ onSignIn, loading = false, error }: LoginProps) {
+const MIN_PASSWORD_LENGTH = 8;
+
+export function Login({ onSignIn, onSignUp, loading = false, error }: LoginProps) {
+  const [mode, setMode] = useState<"sign-in" | "sign-up">("sign-in");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const id = useId();
@@ -16,10 +21,12 @@ export function Login({ onSignIn, loading = false, error }: LoginProps) {
   const emailId = `${id}-email`;
   const passwordId = `${id}-password`;
   const errorId = `${id}-error`;
+  const signingUp = mode === "sign-up" && onSignUp !== undefined;
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    onSignIn(email, password);
+    if (signingUp) onSignUp(email, password);
+    else onSignIn(email, password);
   }
 
   return (
@@ -31,8 +38,12 @@ export function Login({ onSignIn, loading = false, error }: LoginProps) {
         </div>
 
         <div className="login-heading">
-          <h1 id={headingId}>Welcome back!</h1>
-          <p>Sign in to access your InfraScan account.</p>
+          <h1 id={headingId}>{signingUp ? "Create your account" : "Welcome back!"}</h1>
+          <p>
+            {signingUp
+              ? "Report road damage and follow what happens to it."
+              : "Sign in to access your InfraScan account."}
+          </p>
         </div>
 
         <form
@@ -61,8 +72,9 @@ export function Login({ onSignIn, loading = false, error }: LoginProps) {
             <input
               id={passwordId}
               type="password"
-              placeholder="Enter your password"
-              autoComplete="current-password"
+              placeholder={signingUp ? `At least ${MIN_PASSWORD_LENGTH} characters` : "Enter your password"}
+              autoComplete={signingUp ? "new-password" : "current-password"}
+              minLength={signingUp ? MIN_PASSWORD_LENGTH : undefined}
               value={password}
               onChange={(event) => setPassword(event.target.value)}
               disabled={loading}
@@ -77,9 +89,29 @@ export function Login({ onSignIn, loading = false, error }: LoginProps) {
           )}
 
           <button className="login-submit" type="submit" disabled={loading}>
-            {loading ? "Signing in…" : "Sign in"}
+            {signingUp
+              ? loading
+                ? "Creating account…"
+                : "Create account"
+              : loading
+                ? "Signing in…"
+                : "Sign in"}
           </button>
         </form>
+
+        {onSignUp && (
+          <p className="login-switch">
+            {signingUp ? "Already have an account?" : "New to InfraScan?"}{" "}
+            <button
+              type="button"
+              className="login-switch-button"
+              onClick={() => setMode(signingUp ? "sign-in" : "sign-up")}
+              disabled={loading}
+            >
+              {signingUp ? "Sign in" : "Create an account"}
+            </button>
+          </p>
+        )}
       </section>
     </main>
   );

@@ -1,10 +1,10 @@
 import "@testing-library/jest-dom/vitest";
 import { cleanup } from "@testing-library/react";
 import { afterEach, beforeEach, vi } from "vitest";
-import { resetFakeSupabase } from "./supabaseMock.ts";
+import { resetFakeAuth } from "./authMock.ts";
 
-// Every test uses the in-memory Supabase client; none may reach the real service.
-vi.mock("../auth/supabaseClient.ts", () => import("./supabaseMock.ts"));
+// Every test uses the in-memory auth client; none may call the real auth API.
+vi.mock("../auth/authClient.ts", () => import("./authMock.ts"));
 
 beforeEach(() => {
   // jsdom implements neither; evidence images are shown from object URLs.
@@ -19,5 +19,5 @@ afterEach(() => {
   vi.useRealTimers();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
-  resetFakeSupabase();
+  resetFakeAuth();
 });

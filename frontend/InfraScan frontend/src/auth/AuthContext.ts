@@ -1,8 +1,8 @@
 import { createContext, useContext } from "react";
-import type { User } from "@supabase/supabase-js";
+import type { AuthUser } from "./authClient.ts";
 
 export type AuthContextValue = {
-  user: User;
+  user: AuthUser;
   signOut: () => Promise<void>;
 };
 
@@ -23,10 +23,10 @@ const ROLE_LABELS: Record<string, string> = {
 
 /**
  * Display only: the backend enforces roles from the verified token. Like the
- * backend, reads the signed `app_metadata` and treats unknown roles as citizen.
+ * backend, treats unknown roles as citizen.
  */
-export function roleLabel(user: User): string {
-  const role: unknown = user.app_metadata?.role;
+export function roleLabel(user: AuthUser): string {
+  const role: unknown = user.role;
   return (typeof role === "string" && ROLE_LABELS[role]) || ROLE_LABELS.citizen;
 }
 
@@ -36,7 +36,7 @@ const PRIVILEGED_ROLES = new Set(["municipal_administrator", "developer"]);
  * Display only, like `roleLabel`: whether to offer pages backed by privileged
  * API routes (detection register, review decisions). The backend enforces it.
  */
-export function isPrivileged(user: User): boolean {
-  const role: unknown = user.app_metadata?.role;
+export function isPrivileged(user: AuthUser): boolean {
+  const role: unknown = user.role;
   return typeof role === "string" && PRIVILEGED_ROLES.has(role);
 }

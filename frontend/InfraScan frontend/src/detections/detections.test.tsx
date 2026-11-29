@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { AppRoutes } from "../AppRoutes.tsx";
 import DetectionReview from "../pages/DetectionReview.tsx";
 import { parseRoute } from "../routing.ts";
-import { fakeSession, setStoredSession } from "../test/supabaseMock.ts";
+import { fakeSession, setStoredSession } from "../test/authMock.ts";
 import { jsonResponse, stubFetch } from "../test/fixtures.ts";
 import { type ApiDetection, reviewState, toRegisterRow } from "./api.ts";
 import { DetectionsPage } from "./DetectionsPage.tsx";

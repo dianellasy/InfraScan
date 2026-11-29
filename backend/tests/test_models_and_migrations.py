@@ -24,7 +24,7 @@ from postgres_support import run_alembic as _run_alembic
 
 REPO_ROOT = BACKEND_DIR.parent
 ALEMBIC_INI = BACKEND_DIR / "alembic.ini"
-HEAD_REVISION = "f6b8d0e2a374"
+HEAD_REVISION = "a7c9e1f3b485"
 
 
 def _load_alembic_runtime():
@@ -46,8 +46,10 @@ def test_shared_metadata_defines_only_application_tables() -> None:
         "detection_records",
         "issue_types",
         "issues",
+        # InfraScan's own accounts (replaced Supabase Auth).
+        "users",
+        "auth_sessions",
     }
-    assert "users" not in Base.metadata.tables
     assert "celery_taskmeta" not in Base.metadata.tables
     assert "celery_tasksetmeta" not in Base.metadata.tables
 
@@ -275,6 +277,8 @@ def test_alembic_renders_upgrade_and_downgrade_sql_offline() -> None:
     assert "ALTER TABLE issues ADD COLUMN review_note TEXT" in sql
     assert "ALTER TABLE issues ADD COLUMN reviewed_by UUID" in sql
     assert "ALTER TABLE issues ADD COLUMN reviewed_at TIMESTAMP WITH TIME ZONE" in sql
+    assert "CREATE TABLE users" in sql
+    assert "CREATE TABLE auth_sessions" in sql
     assert "auth.users" not in sql
 
     downgrade = _run_alembic(

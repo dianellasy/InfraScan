@@ -1,14 +1,12 @@
-"""Supabase access-token verification, roles, CORS, and route protection (no database)."""
+"""InfraScan access-token verification, roles, CORS, and route protection (no database)."""
 
 from __future__ import annotations
 
 import logging
-import urllib.error
 from uuid import uuid4
 
 import jwt
 import pytest
-from cryptography.hazmat.primitives.asymmetric import ec
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
@@ -22,12 +20,9 @@ from auth_support import (
     CITIZEN_A,
     CREW_MEMBER,
     DEVELOPER,
-    OTHER_KEY,
-    SIGNING_KEY,
-    TEST_KID,
-    TEST_SUPABASE_URL,
+    OTHER_SECRET,
+    TEST_SECRET,
     auth_headers,
-    jwks_document,
     make_token,
 )
 
@@ -68,6 +63,18 @@ def test_valid_token_returns_principal(client: TestClient) -> None:
     }
 
 
+def test_issued_tokens_verify_and_carry_the_role() -> None:
+    token, lifetime = auth.issue_access_token(DEVELOPER, "dev@example.test", "developer", "stanton")
+    assert lifetime == auth.DEFAULT_ACCESS_TOKEN_SECONDS
+    assert auth.verify_access_token(token) == AuthenticatedUser(DEVELOPER, "developer", "stanton")
+
+
+def test_access_token_lifetime_is_configurable(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("AUTH_ACCESS_TOKEN_SECONDS", "300")
+    _, lifetime = auth.issue_access_token(CITIZEN_A, "a@example.test", "citizen")
+    assert lifetime == 300
+
+
 def test_missing_token_is_401(client: TestClient) -> None:
     assert_unauthorized(client.get(ME), "AUTHENTICATION_REQUIRED")
 
@@ -93,7 +100,7 @@ def test_bearer_scheme_is_case_insensitive(client: TestClient) -> None:
 
 
 def test_invalid_signature_is_401(client: TestClient) -> None:
-    forged = make_token(key=OTHER_KEY, role="developer")
+    forged = make_token(key=OTHER_SECRET, role="developer")
     assert_unauthorized(client.get(ME, headers=bearer(forged)))
 
 
@@ -108,8 +115,8 @@ def test_expired_token_is_401(client: TestClient) -> None:
 
 
 def test_wrong_issuer_is_401(client: TestClient) -> None:
-    other_project = "https://another-project.supabase.co/auth/v1"
-    assert_unauthorized(client.get(ME, headers=auth_headers(issuer=other_project)))
+    supabase = "https://another-project.supabase.co/auth/v1"
+    assert_unauthorized(client.get(ME, headers=auth_headers(issuer=supabase)))
 
 
 def test_wrong_audience_is_401(client: TestClient) -> None:
@@ -119,35 +126,19 @@ def test_wrong_audience_is_401(client: TestClient) -> None:
 @pytest.mark.parametrize(
     "token",
     [
-        pytest.param(
-            make_token(key="a-shared-secret-of-sufficient-length-32b", algorithm="HS256"),
-            id="HS256",
-        ),
+        pytest.param(make_token(algorithm="HS512"), id="HS512"),
         pytest.param(
             jwt.encode(
                 {"sub": str(CITIZEN_A), "aud": "authenticated", "exp": 9_999_999_999},
                 None,
                 algorithm="none",
-                headers={"kid": TEST_KID},
             ),
             id="none",
         ),
-        pytest.param(
-            make_token(key=ec.generate_private_key(ec.SECP384R1()), algorithm="ES384"),
-            id="ES384",
-        ),
     ],
 )
-def test_non_es256_algorithm_is_401(client: TestClient, token: str) -> None:
+def test_other_algorithms_are_401(client: TestClient, token: str) -> None:
     assert_unauthorized(client.get(ME, headers=bearer(token)))
-
-
-def test_es256_header_with_hmac_signature_is_401(client: TestClient) -> None:
-    """The header cannot pick the verification algorithm (algorithm confusion)."""
-    header, payload, _ = make_token().split(".")
-    hmac_token = make_token(key="a-shared-secret-of-sufficient-length-32b", algorithm="HS256")
-    _, _, hmac_signature = hmac_token.split(".")
-    assert_unauthorized(client.get(ME, headers=bearer(f"{header}.{payload}.{hmac_signature}")))
 
 
 @pytest.mark.parametrize("sub", ["not-a-uuid", "", "12345"])
@@ -157,26 +148,11 @@ def test_invalid_uuid_subject_is_401(client: TestClient, sub: str) -> None:
 
 def test_missing_required_claims_are_401(client: TestClient) -> None:
     no_exp = jwt.encode(
-        {
-            "iss": f"{TEST_SUPABASE_URL}/auth/v1",
-            "sub": str(CITIZEN_A),
-            "aud": "authenticated",
-            "iat": 1,
-        },
-        SIGNING_KEY,
-        algorithm="ES256",
-        headers={"kid": TEST_KID},
+        {"iss": auth.ISSUER, "sub": str(CITIZEN_A), "aud": "authenticated", "iat": 1},
+        TEST_SECRET,
+        algorithm="HS256",
     )
     assert_unauthorized(client.get(ME, headers=bearer(no_exp)))
-
-
-@pytest.mark.parametrize("kid", [None, "", "unknown-kid"])
-def test_missing_or_unknown_kid_is_401(client: TestClient, kid: str | None) -> None:
-    assert_unauthorized(client.get(ME, headers=auth_headers(kid=kid)))
-
-
-def test_anonymous_supabase_session_is_401(client: TestClient) -> None:
-    assert_unauthorized(client.get(ME, headers=auth_headers(extra={"is_anonymous": True})))
 
 
 # --- Roles ---
@@ -325,48 +301,21 @@ def test_unauthenticated_upload_is_rejected_before_parsing(client: TestClient) -
     assert_unauthorized(response, "AUTHENTICATION_REQUIRED")
 
 
-# --- Configuration and JWKS availability ---
+# --- Signing secret configuration ---
 
 
-def test_missing_supabase_url_is_503(
-    client: TestClient, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    monkeypatch.delenv("SUPABASE_URL")
-
-    response = client.get(ME, headers=auth_headers())
-
-    assert response.status_code == 503
-    assert response.json()["error"]["code"] == "AUTHENTICATION_UNAVAILABLE"
-
-
-@pytest.mark.parametrize(
-    "url",
-    ["ftp://x.supabase.co", "http://x.supabase.co", "https://x.supabase.co/rest/v1", "nonsense"],
-)
-def test_unusable_supabase_url_is_503(
-    client: TestClient, monkeypatch: pytest.MonkeyPatch, url: str
-) -> None:
-    monkeypatch.setenv("SUPABASE_URL", url)
-    assert client.get(ME, headers=auth_headers()).status_code == 503
-
-
-def test_supabase_url_trailing_slash_is_accepted(
-    client: TestClient, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    monkeypatch.setenv("SUPABASE_URL", f"{TEST_SUPABASE_URL}/")
-    assert client.get(ME, headers=auth_headers()).status_code == 200
-
-
-def test_jwks_outage_is_503_and_never_logs_the_token(
+@pytest.mark.parametrize("secret", [None, "", "too-short"])
+def test_missing_or_short_secret_is_503_and_never_logs_the_token(
     client: TestClient,
     monkeypatch: pytest.MonkeyPatch,
     caplog: pytest.LogCaptureFixture,
+    secret: str | None,
 ) -> None:
-    def unreachable(url: str) -> dict:
-        raise urllib.error.URLError("network is unreachable")
-
-    monkeypatch.setattr(auth, "fetch_jwks", unreachable)
     token = make_token()
+    if secret is None:
+        monkeypatch.delenv("AUTH_JWT_SECRET")
+    else:
+        monkeypatch.setenv("AUTH_JWT_SECRET", secret)
 
     with caplog.at_level(logging.DEBUG):
         response = client.get(ME, headers=bearer(token))
@@ -375,78 +324,14 @@ def test_jwks_outage_is_503_and_never_logs_the_token(
     assert response.json()["error"]["code"] == "AUTHENTICATION_UNAVAILABLE"
     assert "www-authenticate" not in response.headers
     assert token not in caplog.text
-    assert token.split(".")[2] not in caplog.text
 
 
-def test_jwks_without_es256_keys_is_503(
+def test_rotating_the_secret_invalidates_old_tokens(
     client: TestClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr(auth, "fetch_jwks", lambda url: {"keys": [{"kty": "oct", "k": "AA"}]})
-    assert client.get(ME, headers=auth_headers()).status_code == 503
-
-
-def test_jwks_is_fetched_once_and_cached(
-    client: TestClient, supabase_test_jwks: list[str]
-) -> None:
-    for _ in range(3):
-        assert client.get(ME, headers=auth_headers()).status_code == 200
-
-    assert supabase_test_jwks == [f"{TEST_SUPABASE_URL}/auth/v1/.well-known/jwks.json"]
-
-
-class FakeClock:
-    def __init__(self) -> None:
-        self.now = 1000.0
-
-    def __call__(self) -> float:
-        return self.now
-
-
-def test_jwks_cache_refreshes_after_ttl_and_keeps_stale_keys_during_outage() -> None:
-    clock = FakeClock()
-    responses: list[object] = [jwks_document(), urllib.error.URLError("down")]
-    calls: list[str] = []
-
-    def fetch(url: str):
-        calls.append(url)
-        result = responses.pop(0)
-        if isinstance(result, Exception):
-            raise result
-        return result
-
-    cache = auth.JwksCache("https://jwks", fetch, ttl=600, clock=clock)
-    first = cache.get(TEST_KID)
-    clock.now += 601
-    assert cache.get(TEST_KID) is first
-    assert len(calls) == 2
-
-
-def test_jwks_cache_rate_limits_refetches_for_unknown_kids() -> None:
-    clock = FakeClock()
-    calls: list[str] = []
-
-    def fetch(url: str):
-        calls.append(url)
-        return jwks_document()
-
-    cache = auth.JwksCache("https://jwks", fetch, min_refresh_interval=30, clock=clock)
-    cache.get(TEST_KID)
-    for _ in range(5):
-        with pytest.raises(auth.UnknownSigningKeyError):
-            cache.get("rotated-kid")
-    assert len(calls) == 1
-    clock.now += 31
-    with pytest.raises(auth.UnknownSigningKeyError):
-        cache.get("rotated-kid")
-    assert len(calls) == 2
-
-
-def test_jwks_cache_reports_outage_when_it_has_no_keys() -> None:
-    def fetch(url: str):
-        raise TimeoutError
-
-    with pytest.raises(auth.JwksUnavailableError):
-        auth.JwksCache("https://jwks", fetch).get(TEST_KID)
+    token = make_token()
+    monkeypatch.setenv("AUTH_JWT_SECRET", OTHER_SECRET)
+    assert_unauthorized(client.get(ME, headers=bearer(token)))
 
 
 # --- Unauthenticated infrastructure endpoint and CORS ---
