@@ -6,6 +6,7 @@ from fastapi import APIRouter, Depends, Query
 from app.api.auth import require_privileged_user
 from app.api.dependencies import get_service
 from app.schemas import (
+    AnalyticsDashboardDTO,
     AnalyticsOverviewDTO,
     DamageDistributionDTO,
     GeographicAggregateDTO,
@@ -71,3 +72,17 @@ async def get_damage_distribution(
     to_date: datetime | None = None,
 ) -> list[DamageDistributionDTO]:
     return await service.get_damage_distribution(from_date, to_date)
+
+
+@router.get("/dashboard", response_model=AnalyticsDashboardDTO)
+async def get_analytics_dashboard(
+    service: Annotated[InfraScanService, Depends(get_service)],
+    from_date: datetime | None = None,
+    to_date: datetime | None = None,
+    issue_type: Annotated[list[str] | None, Query()] = None,
+    severity: Annotated[list[str] | None, Query()] = None,
+    status: Annotated[list[str] | None, Query()] = None,
+) -> AnalyticsDashboardDTO:
+    return await service.get_analytics_dashboard(
+        from_date, to_date, issue_types=issue_type, severities=severity, statuses=status
+    )

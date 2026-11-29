@@ -36,6 +36,12 @@ const NAV_ITEMS: SidebarItem[] = [
         privileged: true,
     },
     {
+        label: "Analytics",
+        href: "#/analytics",
+        routes: ["analytics"],
+        privileged: true,
+    },
+    {
         label: "Upload",
         href: "#/",
         routes: ["upload"],

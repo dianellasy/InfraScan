@@ -6,6 +6,7 @@ from fastapi import UploadFile
 
 from app.authorization import JobAccess
 from app.schemas import (
+    AnalyticsDashboardDTO,
     AnalyticsOverviewDTO,
     BoundingBox,
     DamageDistributionDTO,
@@ -240,3 +241,12 @@ class InfraScanService(Protocol):
     async def get_damage_distribution(
         self, from_date: datetime | None, to_date: datetime | None
     ) -> list[DamageDistributionDTO]: ...
+
+    async def get_analytics_dashboard(
+        self,
+        from_date: datetime | None,
+        to_date: datetime | None,
+        issue_types: list[str] | None = None,
+        severities: list[str] | None = None,
+        statuses: list[str] | None = None,
+    ) -> AnalyticsDashboardDTO: ...

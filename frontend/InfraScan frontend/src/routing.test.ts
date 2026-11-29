@@ -21,6 +21,10 @@ describe("routing", () => {
     expect(parseRoute("#/")).toEqual({ name: "upload" });
   });
 
+  it("parses analytics links", () => {
+    expect(parseRoute("#/analytics")).toEqual({ name: "analytics" });
+  });
+
   it("frames points with padding, rounding outward", () => {
     expect(focusBounds([])).toBeUndefined();
     const bounds = focusBounds([

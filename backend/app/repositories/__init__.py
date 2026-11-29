@@ -1,3 +1,4 @@
+from app.repositories.analytics import AnalyticsRepository
 from app.repositories.detections import (
     DetectionFilters,
     DetectionRecordRepository,
@@ -9,6 +10,7 @@ from app.repositories.issues import IssueRepository, IssueRow
 from app.repositories.media import EvidenceMediaRepository, InputMediaRepository
 
 __all__ = [
+    "AnalyticsRepository",
     "DetectionFilters",
     "DetectionRegisterRepository",
     "DetectionRecordRepository",

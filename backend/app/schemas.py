@@ -447,6 +447,103 @@ class DamageDistributionDTO(BaseModel):
     percentage: float = Field(ge=0, le=100)
 
 
+class AnalyticsKPIsDTO(BaseModel):
+    total_issues: int = Field(ge=0)
+    open_critical_issues: int = Field(ge=0)
+    pending_review_issues: int = Field(ge=0)
+    accepted_issues: int = Field(ge=0)
+    resolved_issues: int = Field(ge=0)
+    dismissed_issues: int = Field(ge=0)
+    resolution_rate: float = Field(ge=0, le=100)
+    total_detections: int = Field(ge=0)
+    avg_detections_per_issue: float = Field(ge=0)
+    total_jobs: int = Field(ge=0)
+    completed_jobs: int = Field(ge=0)
+    failed_jobs: int = Field(ge=0)
+    surveyed_cells: int = Field(ge=0)
+
+
+class StatusCountDTO(BaseModel):
+    status: str
+    count: int = Field(ge=0)
+    percentage: float = Field(ge=0, le=100)
+
+
+class ReviewReasonCountDTO(BaseModel):
+    reason: str
+    count: int = Field(ge=0)
+
+
+class DailyTrendPointDTO(BaseModel):
+    date: str
+    issues_discovered: int = Field(ge=0)
+    issues_resolved: int = Field(ge=0)
+    detections: int = Field(ge=0)
+
+
+class SpatialHotspotDTO(BaseModel):
+    latitude: float = Field(ge=-90, le=90)
+    longitude: float = Field(ge=-180, le=180)
+    south: float = Field(ge=-90, le=90)
+    west: float = Field(ge=-180, le=180)
+    north: float = Field(ge=-90, le=90)
+    east: float = Field(ge=-180, le=180)
+    issue_count: int = Field(ge=0)
+    critical_count: int = Field(ge=0)
+    moderate_count: int = Field(ge=0)
+    minor_count: int = Field(ge=0)
+    severity_score: int = Field(ge=0)
+    dominant_type: str
+
+
+class ModelVersionCountDTO(BaseModel):
+    model_version: str
+    job_count: int = Field(ge=0)
+
+
+class ClassConfidenceDTO(BaseModel):
+    classification: str
+    avg_confidence: float = Field(ge=0, le=1)
+    detection_count: int = Field(ge=0)
+
+
+class PipelineTelemetryDTO(BaseModel):
+    avg_confidence: float | None = Field(default=None, ge=0, le=1)
+    low_confidence_detections: int = Field(ge=0)
+    low_confidence_rate: float = Field(ge=0, le=100)
+    located_issues: int = Field(ge=0)
+    unlocated_issues: int = Field(ge=0)
+    avg_location_accuracy_m: float | None = Field(default=None, ge=0)
+    image_jobs: int = Field(ge=0)
+    video_jobs: int = Field(ge=0)
+    avg_job_duration_seconds: float | None = Field(default=None, ge=0)
+    model_versions: list[ModelVersionCountDTO]
+    confidence_by_type: list[ClassConfidenceDTO]
+
+
+class UrgentIssueDTO(BaseModel):
+    issue_id: UUID
+    issue_type_code: str
+    severity: str
+    status: str
+    latitude: float | None = Field(default=None, ge=-90, le=90)
+    longitude: float | None = Field(default=None, ge=-180, le=180)
+    detection_count: int = Field(ge=0)
+    last_seen_at: datetime
+    evidence_thumbnail_url: str | None = None
+
+
+class AnalyticsDashboardDTO(BaseModel):
+    kpis: AnalyticsKPIsDTO
+    status_breakdown: list[StatusCountDTO]
+    review_reasons: list[ReviewReasonCountDTO]
+    damage_matrix: list[DamageDistributionDTO]
+    daily_trend: list[DailyTrendPointDTO]
+    hotspots: list[SpatialHotspotDTO]
+    pipeline_telemetry: PipelineTelemetryDTO
+    urgent_issues: list[UrgentIssueDTO]
+
+
 class CurrentUserDTO(BaseModel):
     id: UUID = Field(description="InfraScan user ID (the access token's `sub`).")
     role: str

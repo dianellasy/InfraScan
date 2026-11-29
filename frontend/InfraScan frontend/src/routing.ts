@@ -4,6 +4,7 @@ import type { ViewportBounds } from "./issues/types.ts";
 
 export type Route =
   | { name: "overview" }
+  | { name: "analytics" }
   | { name: "upload"; jobId?: string }
   | { name: "detections" }
   | { name: "detection"; detectionId: string }
@@ -35,6 +36,7 @@ export function parseRoute(hash: string): Route {
   }
   if (path === "/review") return { name: "review" };
   if (path === "/overview") return { name: "overview" };
+  if (path === "/analytics") return { name: "analytics" };
   if (path === "/detections") return { name: "detections" };
   const detection = /^\/detections\/([^/]+)$/.exec(path);
   if (detection) return { name: "detection", detectionId: decodeURIComponent(detection[1]) };

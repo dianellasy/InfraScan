@@ -8,6 +8,7 @@ import { mapHref, useHashRoute } from "./routing.ts";
 import { DetectionsPage } from "./detections/DetectionsPage.tsx";
 import DetectionReview from "./pages/DetectionReview.tsx";
 import Overview from "./pages/Overview.tsx";
+import { AnalyticsPage } from "./analytics/AnalyticsPage.tsx";
 import "./App.css";
 // Loaded last so the shared theme takes precedence over page styles.
 import "./theme.css";
@@ -42,6 +43,8 @@ function SignedInRoutes() {
         )}
 
         {route.name === "overview" && <Overview />}
+
+        {route.name === "analytics" && <AnalyticsPage />}
 
         {route.name === "detections" && <DetectionsPage />}
 
