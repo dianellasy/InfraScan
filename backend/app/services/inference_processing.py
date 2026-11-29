@@ -29,7 +29,7 @@ from inference.geolocation import (
     a119_mini2_1080p_profile,
     geolocate_detection,
 )
-from inference.telemetry import GpsTrack, locate_frame, read_a119_track
+from inference.telemetry import GpsTrack, TelemetryError, locate_frame, read_a119_track
 from inference.video import (
     MAX_VIDEO_BYTES,
     extract_frames,
@@ -306,8 +306,14 @@ class InferenceJobProcessor:
 
             # Re-validate: the stored object is never trusted on API-time checks alone.
             info, timeline = inspect_video(video_path)
-            track = read_a119_track(video_path, 0, info.duration_seconds)
-            self._check_first_fix(track, claimed)
+            try:
+                track: GpsTrack | None = read_a119_track(video_path, 0, info.duration_seconds)
+            except TelemetryError:
+                # No embedded GPS: the API accepted it only with a submitted
+                # location, so every frame uses that place.
+                track = None
+            if track is not None:
+                self._check_first_fix(track, claimed)
 
             frames_dir = work / "frames"
             frames_dir.mkdir()
@@ -330,18 +336,23 @@ class InferenceJobProcessor:
                     model_version = parsed.model_version
                 elif parsed.model_version != model_version:
                     raise InferenceOutputError("model_version changed within one video job")
-                detections, located = self._geolocate_frame(
-                    parsed, result, track, frame.timestamp_seconds
-                )
+                if track is None:
+                    detections, located = self._geolocate_fixed(parsed, result, claimed), True
+                    observed_at = claimed.captured_at + timedelta(seconds=frame.timestamp_seconds)
+                else:
+                    detections, located = self._geolocate_frame(
+                        parsed, result, track, frame.timestamp_seconds
+                    )
+                    observed_at = frame_observed_at(
+                        track, claimed.captured_at, frame.timestamp_seconds
+                    )
                 unlocated_frames += not located
                 evidence.append(
                     self._upload_evidence(
                         job_id,
                         annotated,
                         frame.timestamp_seconds,
-                        frame_observed_at(
-                            track, claimed.captured_at, frame.timestamp_seconds
-                        ),
+                        observed_at,
                         f"annotated-{job_id}-{milliseconds:08d}.jpg",
                         detections,
                         attempt,
@@ -354,9 +365,26 @@ class InferenceJobProcessor:
             job_id, self._video_profile.name, len(frames), unlocated_frames,
             sum(len(item.detections) for item in evidence),
             sum(d.location is not None for item in evidence for d in item.detections),
-            len(track.fixes),
+            len(track.fixes) if track is not None else 0,
         )
         return model_version, evidence, detected_at
+
+    def _geolocate_fixed(
+        self, parsed: ParsedInference, result: Mapping[str, Any], claimed: ClaimedJob
+    ) -> list[NewDetection]:
+        """Locate a frame of a clip without GPS from the submitted place, like a photo."""
+        width, height = _prediction_size(result)
+        return [
+            replace(
+                detection,
+                location=geolocate_detection(
+                    detection.bounding_box, width, height,
+                    latitude=claimed.latitude, longitude=claimed.longitude,
+                    heading_deg=self._heading_deg, profile=self._camera_profile,
+                ),
+            )
+            for detection in parsed.detections
+        ]
 
     def _check_first_fix(self, track: GpsTrack, claimed: ClaimedJob) -> None:
         first = track.first_fix

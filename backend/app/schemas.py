@@ -78,9 +78,19 @@ MAX_CAMERA_UTC_OFFSET_MINUTES = 840
 
 
 class VideoSubmissionMetadata(BaseModel):
-    """Client metadata for an A119 Mini 2 MP4; time and place come from its GPS."""
+    """Client metadata for an MP4.
+
+    Time and place come from the clip's embedded A119 Mini 2 GPS track. For a
+    clip without one (a phone video, or a dashcam clip recorded before GPS
+    locked), the client may send `captured_at`, `latitude` and `longitude`
+    together; they are used only when the clip has no usable GPS.
+    """
 
     model_config = ConfigDict(extra="forbid")
+
+    captured_at: datetime | None = None
+    latitude: float | None = Field(default=None, ge=-90, le=90)
+    longitude: float | None = Field(default=None, ge=-180, le=180)
 
     camera_utc_offset_minutes: int = Field(
         ge=MIN_CAMERA_UTC_OFFSET_MINUTES,
@@ -99,6 +109,35 @@ class VideoSubmissionMetadata(BaseModel):
         if value % 15:
             raise ValueError("camera_utc_offset_minutes must be a multiple of 15")
         return value
+
+    @field_validator("captured_at", mode="before")
+    @classmethod
+    def validate_manual_time(cls, value: object) -> datetime | None:
+        if value is None:
+            return None
+        return InferenceSubmissionMetadata.validate_captured_at(value)
+
+    @field_validator("latitude", "longitude", mode="before")
+    @classmethod
+    def validate_manual_coordinate(cls, value: object) -> float | None:
+        if value is None:
+            return None
+        return InferenceSubmissionMetadata.validate_coordinate(value)
+
+    @model_validator(mode="after")
+    def manual_location_is_complete(self) -> Self:
+        given = [self.captured_at, self.latitude, self.longitude]
+        if any(v is not None for v in given) and not all(v is not None for v in given):
+            raise ValueError("send captured_at, latitude and longitude together")
+        return self
+
+    @property
+    def manual_location(self) -> InferenceSubmissionMetadata | None:
+        if self.captured_at is None:
+            return None
+        return InferenceSubmissionMetadata.model_construct(
+            captured_at=self.captured_at, latitude=self.latitude, longitude=self.longitude
+        )
 
 
 class ResolvedVideoSubmission(InferenceSubmissionMetadata):
