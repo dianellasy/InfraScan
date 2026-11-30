@@ -126,8 +126,9 @@ describe("upload form", () => {
       new File(["mp4"], "20261120123000_000001.MP4", { type: "video/mp4" }),
     );
 
-    expect(screen.queryByLabelText("Latitude")).not.toBeInTheDocument();
-    expect(screen.queryByLabelText("Capture date and time")).not.toBeInTheDocument();
+    expect(screen.getByLabelText("Latitude")).not.toBeRequired();
+    // Location is optional for a video: only used when it has no GPS.
+    expect(screen.getByLabelText("Capture date and time")).not.toBeRequired();
     const note = screen.getByRole("note");
     expect(note).toHaveTextContent("embedded A119 Mini 2 GPS");
     for (const setting of ["MP4", "H.264", "2560 × 1440", "1920 × 1080", "30 fps", "GPS on", "10 minutes"]) {
@@ -156,7 +157,7 @@ describe("upload form", () => {
     const user = userEvent.setup();
     stubSubmission(
       jsonResponse(
-        { error: { code: "MISSING_GPS_TRACK", message: "The video has no usable embedded A119 Mini 2 GPS fix.", field: "file" } },
+        { error: { code: "INVALID_VIDEO_FRAME_RATE", message: "The video exceeds 30 fps.", field: "file" } },
         422,
       ),
     );
@@ -164,8 +165,45 @@ describe("upload form", () => {
     await user.upload(chooser(), new File(["mp4"], "clip.mp4", { type: "video/mp4" }));
     await user.click(screen.getByRole("button", { name: "Submit for analysis" }));
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Request failed (422): The video has no usable embedded A119 Mini 2 GPS fix.",
+      "Request failed (422): The video exceeds 30 fps.",
     );
+  });
+
+  it("asks for the location of a video without GPS, then sends it", async () => {
+    const user = userEvent.setup();
+    const fetchMock = stubSubmission(
+      jsonResponse(
+        { error: { code: "MISSING_GPS_TRACK", message: "This video has no GPS location in it.", field: "file" } },
+        422,
+      ),
+    );
+    render(<App />);
+    await user.upload(chooser(), new File(["mp4"], "phone.mp4", { type: "video/mp4" }));
+    await user.click(screen.getByRole("button", { name: "Submit for analysis" }));
+
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("phone videos do not");
+    expect(alert).toHaveTextContent("Enter where and when the video was recorded");
+    expect(alert.closest(".upload-panel")).not.toBeNull();
+    expect(screen.getByLabelText("Latitude")).toBeRequired();
+
+    await user.type(screen.getByLabelText("Capture date and time"), "2026-11-10T14:30");
+    await user.type(screen.getByLabelText("Latitude"), "33.8823");
+    await user.type(screen.getByLabelText("Longitude"), "-117.8851");
+    await user.click(screen.getByRole("button", { name: "Submit for analysis" }));
+    await waitFor(() => expect(window.location.hash).toBe("#/jobs/job-1"));
+
+    const jobCalls = (fetchMock.mock.calls as unknown as [string, RequestInit][]).filter(
+      ([input]) => new URL(String(input)).pathname === "/api/v1/inference/jobs",
+    );
+    const sent = JSON.parse(String(jobCalls[1][1].body)) as { content_type: string; metadata: Record<string, unknown> };
+    expect(sent.content_type).toBe("video/mp4");
+    expect(sent.metadata).toMatchObject({
+      latitude: 33.8823,
+      longitude: -117.8851,
+      camera_utc_offset_minutes: browserUtcOffset(),
+    });
+    expect(sent.metadata.captured_at).toBe(new Date("2026-11-10T14:30").toISOString());
   });
 
   it("shows frame timestamps for video detections and leaves them empty for images", async () => {

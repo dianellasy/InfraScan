@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { endpoints } from "./api/endpoints.ts";
 import { uploadAndSubmit, type UploadStage } from "./api/directUpload.ts";
-import { request } from "./api/request.ts";
+import { ApiError, request } from "./api/request.ts";
 import { EvidenceImage } from "./issues/EvidenceImage.tsx";
 import { fetchJobIssues } from "./issues/api.ts";
 import { reviewReasonLabel, severityInfo, statusLabel } from "./issues/constants.ts";
@@ -9,6 +9,8 @@ import type { Issue } from "./issues/types.ts";
 import { focusBounds, issueHref, jobHref, mapHref } from "./routing.ts";
 import { UTC_OFFSET_OPTIONS, browserUtcOffset, formatUtcOffset } from "./utcOffset.ts";
 import { readPhotoMetadata, toDateTimeLocal } from "./photoMetadata.ts";
+import { MAX_IMAGE_BYTES, prepareImage } from "./prepareImage.ts";
+import { fileProblem, formatSize, isVideoFile } from "./uploadLimits.ts";
 import "./App.css";
 
 type Job = {
@@ -66,11 +68,8 @@ function isLocated(issue: Issue): issue is LocatedIssue {
   return issue.latitude != null && issue.longitude != null;
 }
 
-const MAX_FILE_SIZE = 5_000_000;
-const MAX_VIDEO_SIZE = 1_000_000_000;
-// Browser-side convenience only; the server detects the type from the bytes.
-const isVideoFile = (file: File) => /\.mp4$/i.test(file.name) || file.type === "video/mp4";
-const mediaLimit = (file: File) => isVideoFile(file) ? MAX_VIDEO_SIZE : MAX_FILE_SIZE;
+const NO_GPS_MESSAGE =
+  "This video has no GPS location in it. Only VIOFO A119 Mini 2 dashcam clips recorded with GPS on carry one; phone videos do not. Enter where and when the video was recorded below, then submit again.";
 
 function isTerminal(status: string) {
   return ["completed", "complete", "succeeded", "success", "done", "failed", "error", "cancelled"].includes(
@@ -101,6 +100,10 @@ function App({ jobId }: { jobId?: string }) {
   const [uploadStage, setUploadStage] = useState<UploadStage | null>(null);
   const [loadingDetections, setLoadingDetections] = useState(false);
   const [error, setError] = useState("");
+  /** What is wrong with the chosen file; shown beside the file picker. */
+  const [fileError, setFileError] = useState("");
+  /** The server found no GPS in the chosen video, so its location is required. */
+  const [videoNeedsLocation, setVideoNeedsLocation] = useState(false);
   const [metadataNote, setMetadataNote] = useState("");
   const [locating, setLocating] = useState(false);
   const [locationNote, setLocationNote] = useState("");
@@ -242,20 +245,15 @@ function App({ jobId }: { jobId?: string }) {
   async function submitMedia(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!file) {
-      setError("Choose a JPEG image or MP4 video to submit.");
-      return;
-    }
-    if (!/\.(jpe?g|mp4)$/i.test(file.name)) {
-      setError("Choose a .jpg, .jpeg, or .mp4 file.");
-      return;
-    }
-    if (file.size > mediaLimit(file)) {
-      setError("JPEG limit: 5 MB. MP4 limit: 1 GB.");
+      // Keep a rejected file's reason on screen rather than replacing it.
+      if (!fileError) setFileError("Choose a photo or an MP4 video to submit.");
       return;
     }
 
     let metadata: Record<string, string | number>;
-    if (isVideoFile(file)) {
+    const video = isVideoFile(file);
+    const anyLocation = Boolean(capturedAt || latitude.trim() || longitude.trim());
+    if (video && !anyLocation) {
       metadata = { camera_utc_offset_minutes: cameraUtcOffset };
     } else {
       if (!capturedAt) {
@@ -291,6 +289,8 @@ function App({ jobId }: { jobId?: string }) {
         latitude: latitudeNumber,
         longitude: longitudeNumber,
       };
+      // Used by the server only if the video has no embedded GPS.
+      if (video) metadata.camera_utc_offset_minutes = cameraUtcOffset;
     }
 
     setSubmitting(true);
@@ -299,10 +299,24 @@ function App({ jobId }: { jobId?: string }) {
     setDetections([]);
     setDetectionTotal(0);
     setJobIssues(null);
+    setFileError("");
+
+    let media = file;
+    if (!isVideoFile(file)) {
+      try {
+        media = await prepareImage(file);
+      } catch (prepareError) {
+        setFileError(
+          prepareError instanceof Error ? prepareError.message : "Unable to read this photo.",
+        );
+        setSubmitting(false);
+        return;
+      }
+    }
 
     try {
       const acceptedJob = await uploadAndSubmit<Job>(
-        file,
+        media,
         isVideoFile(file) ? "video/mp4" : "image/jpeg",
         metadata,
         setUploadStage,
@@ -311,6 +325,11 @@ function App({ jobId }: { jobId?: string }) {
       // A job link keeps the results reachable after visiting the map or an Issue.
       window.location.hash = jobHref(acceptedJob.job_id);
     } catch (submitError) {
+      if (submitError instanceof ApiError && submitError.code === "MISSING_GPS_TRACK") {
+        setVideoNeedsLocation(true);
+        setFileError(NO_GPS_MESSAGE);
+        return;
+      }
       setError(
         submitError instanceof Error ? submitError.message : "Unable to submit media.",
       );
@@ -318,6 +337,64 @@ function App({ jobId }: { jobId?: string }) {
       setSubmitting(false);
       setUploadStage(null);
     }
+  }
+
+  /** Capture time and coordinates; required for photos and for videos without GPS. */
+  function locationFields(required: boolean) {
+    return (
+      <>
+        <div className="field-grid">
+          <label>
+            Capture date and time
+            <input
+              type="datetime-local"
+              value={capturedAt}
+              onChange={(event) => setCapturedAt(event.target.value)}
+              required={required}
+            />
+          </label>
+          <label>
+            Latitude
+            <input
+              type="number"
+              min="-90"
+              max="90"
+              step="any"
+              value={latitude}
+              onChange={(event) => setLatitude(event.target.value)}
+              placeholder="e.g. 37.7749"
+              required={required}
+            />
+          </label>
+          <label>
+            Longitude
+            <input
+              type="number"
+              min="-180"
+              max="180"
+              step="any"
+              value={longitude}
+              onChange={(event) => setLongitude(event.target.value)}
+              placeholder="e.g. -122.4194"
+              required={required}
+            />
+          </label>
+        </div>
+        <button
+          type="button"
+          className="secondary-button"
+          onClick={useCurrentLocation}
+          disabled={locating}
+        >
+          {locating ? "Getting location…" : "Use my current location"}
+        </button>
+        {locationNote && (
+          <p className="location-note" role="status">
+            {locationNote}
+          </p>
+        )}
+      </>
+    );
   }
 
   const jobStatusLabel = job
@@ -364,24 +441,32 @@ function App({ jobId }: { jobId?: string }) {
             <label className="file-drop">
               <span className="upload-icon" aria-hidden="true">↑</span>
               <strong>Choose a road image or video</strong>
-              <span>JPEG: 5 MB, up to 4032 × 3024. MP4 from a VIOFO A119 Mini 2: 1 GB, 10 minutes, with embedded GPS.</span>
+              <span>Photo: JPEG, PNG or WebP up to 50 MB; large photos are resized before upload. MP4 from a VIOFO A119 Mini 2: 1 GB, 10 minutes, with embedded GPS.</span>
               <input
                 type="file"
-                accept=".jpg,.jpeg,.mp4,image/jpeg,video/mp4"
+                accept=".jpg,.jpeg,.png,.webp,.mp4,image/jpeg,image/png,image/webp,video/mp4"
                 onChange={(event) => {
                   const selectedFile = event.currentTarget.files?.[0] ?? null;
-                  if (selectedFile && selectedFile.size > mediaLimit(selectedFile)) {
+                  const problem = selectedFile ? fileProblem(selectedFile) : "";
+                  setError("");
+                  setFileError(problem);
+                  if (problem) {
                     setFile(null);
-                    setError("JPEG limit: 5 MB. MP4 limit: 1 GB.");
                     event.currentTarget.value = "";
                     return;
                   }
                   setFile(selectedFile);
-                  setError("");
+                  setVideoNeedsLocation(false);
                   if (selectedFile) void fillFromPhoto(selectedFile);
                 }}
               />
             </label>
+
+            {fileError && (
+              <p className="file-error" role="alert">
+                {fileError}
+              </p>
+            )}
 
             {file && (
               <div className="selected-files" aria-live="polite">
@@ -389,9 +474,15 @@ function App({ jobId }: { jobId?: string }) {
                 <ul>
                   <li>
                     <span>{file.name}</span>
-                    <span>{file.size.toLocaleString()} bytes</span>
+                    <span>{formatSize(file.size)}</span>
                   </li>
                 </ul>
+                {!isVideoFile(file) && file.size > MAX_IMAGE_BYTES && (
+                  <p className="field-hint">
+                    This photo is {formatSize(file.size)}, over the {formatSize(MAX_IMAGE_BYTES)}{" "}
+                    upload limit. It will be resized automatically before upload.
+                  </p>
+                )}
               </div>
             )}
 
@@ -399,7 +490,7 @@ function App({ jobId }: { jobId?: string }) {
               <div className="metadata-fields">
                 <p className="video-note" role="note">
                   Capture time and location come from the clip's embedded A119 Mini 2 GPS
-                  track, so no coordinates are needed. Required camera settings: MP4, H.264,
+                  track when it has one. Required camera settings: MP4, H.264,
                   2560 × 1440 (1440P) or 1920 × 1080 (1080P), 30 fps, GPS on, loop recording of
                   10 minutes or less.
                 </p>
@@ -422,6 +513,13 @@ function App({ jobId }: { jobId?: string }) {
                   Match the time zone set on the camera. The A119 records local time and does
                   not adjust for daylight saving time on its own.
                 </p>
+                <h3 className="subheading">Where and when it was recorded</h3>
+                <p className="field-hint">
+                  {videoNeedsLocation
+                    ? "Required: this video has no GPS of its own."
+                    : "Only needed for a video without GPS, such as a phone video. Dashcam GPS is used when the clip has it."}
+                </p>
+                {locationFields(videoNeedsLocation)}
               </div>
             ) : (
               <div className="metadata-fields">
@@ -430,56 +528,7 @@ function App({ jobId }: { jobId?: string }) {
                     {metadataNote}
                   </p>
                 )}
-                <div className="field-grid">
-                  <label>
-                    Capture date and time
-                    <input
-                      type="datetime-local"
-                      value={capturedAt}
-                      onChange={(event) => setCapturedAt(event.target.value)}
-                      required
-                    />
-                  </label>
-                  <label>
-                    Latitude
-                    <input
-                      type="number"
-                      min="-90"
-                      max="90"
-                      step="any"
-                      value={latitude}
-                      onChange={(event) => setLatitude(event.target.value)}
-                      placeholder="e.g. 37.7749"
-                      required
-                    />
-                  </label>
-                  <label>
-                    Longitude
-                    <input
-                      type="number"
-                      min="-180"
-                      max="180"
-                      step="any"
-                      value={longitude}
-                      onChange={(event) => setLongitude(event.target.value)}
-                      placeholder="e.g. -122.4194"
-                      required
-                    />
-                  </label>
-                </div>
-                <button
-                  type="button"
-                  className="secondary-button"
-                  onClick={useCurrentLocation}
-                  disabled={locating}
-                >
-                  {locating ? "Getting location…" : "Use my current location"}
-                </button>
-                {locationNote && (
-                  <p className="location-note" role="status">
-                    {locationNote}
-                  </p>
-                )}
+                {locationFields(true)}
               </div>
             )}
 
