@@ -92,6 +92,16 @@ function subscribe(onChange: () => void) {
   return () => window.removeEventListener("hashchange", onChange);
 }
 
+/**
+ * True at the bare site address (no hash, or a lone "#"). Signed-out visitors
+ * there see the public home page; every app route ("#/", "#/map", ...) asks
+ * them to sign in instead, so deep links and sign-out keep going to sign-in.
+ */
+export function useIsSiteHome(): boolean {
+  const hash = useSyncExternalStore(subscribe, () => window.location.hash);
+  return hash === "" || hash === "#";
+}
+
 export function useHashRoute(): Route {
   const hash = useSyncExternalStore(subscribe, () => window.location.hash);
   return parseRoute(hash);

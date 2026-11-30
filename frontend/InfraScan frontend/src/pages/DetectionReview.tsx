@@ -1,3 +1,4 @@
+import { formatDateTime } from "../issues/format.ts";
 import { useEffect, useState } from "react";
 import { isPrivileged, useAuth } from "../auth/AuthContext.ts";
 import {
@@ -201,7 +202,7 @@ export default function DetectionReview({ detectionId }: { detectionId: string }
               <span>Detection date</span>
               <strong>
                 {detection
-                  ? new Date(detection.observed_at ?? detection.detected_at).toLocaleString()
+                  ? formatDateTime(detection.observed_at ?? detection.detected_at)
                   : "—"}
               </strong>
             </div>

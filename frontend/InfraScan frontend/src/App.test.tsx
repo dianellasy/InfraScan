@@ -6,6 +6,7 @@ import type { ViewportBounds } from "./issues/types.ts";
 import { parseRoute } from "./routing.ts";
 import { detection, issue, jsonResponse, requestedUrls, stubFetch } from "./test/fixtures.ts";
 import { browserUtcOffset, formatUtcOffset } from "./utcOffset.ts";
+import { formatDateTime } from "./issues/format.ts";
 
 const accepted = { job_id: "job-1", status: "pending", submitted_at: "2026-11-20T20:30:00Z" };
 
@@ -288,7 +289,7 @@ describe("job results and issues", () => {
     );
     expect(detectionRows[1]).toHaveTextContent("Not linked");
     expect(detectionRows[0].children[5]).toHaveTextContent(
-      new Date("2026-11-10T22:30:00Z").toLocaleString(),
+      formatDateTime("2026-11-10T22:30:00Z"),
     );
   });
 

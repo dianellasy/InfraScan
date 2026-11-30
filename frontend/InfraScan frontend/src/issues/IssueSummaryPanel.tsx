@@ -37,7 +37,9 @@ export function IssueSummaryPanel({ feature, onClose }: IssueSummaryPanelProps) 
           <span className="legend-review-badge" aria-hidden="true">!</span>
           <span>
             <strong>Needs review.</strong>{" "}
-            {issue.review_reason ? reviewReasonLabel(issue.review_reason) : statusLabel(issue.status)}
+            {issue.review_reason
+              ? reviewReasonLabel(issue.review_reason)
+              : "Waiting for a person to confirm or dismiss it."}
           </span>
         </p>
       )}

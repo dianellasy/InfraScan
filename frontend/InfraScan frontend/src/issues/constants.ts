@@ -20,15 +20,17 @@ export const ISSUE_TYPES: ReadonlyArray<{
   { code: "transverse_crack", label: "Transverse crack", shape: "triangle", glyph: "T" },
 ];
 
+// Same values as --sev-critical / --sev-moderate / --sev-minor in src/index.css,
+// so a marker on the map and a badge in a table are the same color.
 export const SEVERITIES: ReadonlyArray<{
   value: Severity;
   label: string;
   color: string;
   textColor: string;
 }> = [
-  { value: "critical", label: "Critical", color: "#c62828", textColor: "#ffffff" },
-  { value: "moderate", label: "Moderate", color: "#e8710a", textColor: "#ffffff" },
-  { value: "minor", label: "Minor", color: "#f2c230", textColor: "#3b2f00" },
+  { value: "critical", label: "Critical", color: "#dc2626", textColor: "#ffffff" },
+  { value: "moderate", label: "Moderate", color: "#ea580c", textColor: "#ffffff" },
+  { value: "minor", label: "Minor", color: "#eab308", textColor: "#3b2f00" },
 ];
 
 export const STATUSES: ReadonlyArray<{ value: IssueStatus; label: string }> = [
@@ -44,8 +46,8 @@ export const REVIEW_REASON_LABELS: Record<ReviewReason, string> = {
   low_confidence: "Low detection confidence",
 };
 
-export const REVIEW_INDICATOR_COLOR = "#6a1b9a";
-export const UNKNOWN_SEVERITY = { label: "Unknown", color: "#78909c", textColor: "#ffffff" };
+export const REVIEW_INDICATOR_COLOR = "#7e22ce";
+export const UNKNOWN_SEVERITY = { label: "Unknown", color: "#64748b", textColor: "#ffffff" };
 
 export function issueTypeInfo(code: string) {
   return (
