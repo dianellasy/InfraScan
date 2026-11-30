@@ -8,7 +8,7 @@ type IssueSymbolProps = {
 };
 
 /** Static marker shape for legends and filter labels. */
-export function IssueSymbol({ issueType, fill = "#64748b", textColor = "#ffffff" }: IssueSymbolProps) {
+export function IssueSymbol({ issueType, fill = "#78909c", textColor = "#ffffff" }: IssueSymbolProps) {
   const type = issueTypeInfo(issueType);
   return (
     <span

@@ -53,191 +53,122 @@
 
 /* ============ Sidebar ============ */
 
-/* A deep navy frame: the one dark surface in the app, so the workspace reads
-   as an operations console and the content area stays calm and light. */
 .workspace-sidebar {
-  width: 252px;
-  min-width: 252px;
+  width: 248px;
+  min-width: 248px;
   height: 100vh;
   position: sticky;
   top: 0;
   display: flex;
   flex-direction: column;
   gap: 0;
-  background: linear-gradient(180deg, var(--brand-900) 0%, var(--brand-950) 100%);
-  border-right: 0;
-  color: var(--brand-200);
+  background: rgb(245 245 247 / 86%);
+  backdrop-filter: saturate(180%) blur(20px);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  border-right: 1px solid var(--hairline);
 }
 
 .sidebar-brand {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 22px 20px 20px;
+  gap: 10px;
+  padding: 22px 22px 18px;
   border-bottom: 0;
-  color: #fff;
+  color: var(--ink);
+  font-size: 1.12rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
   text-decoration: none;
 }
 
 .sidebar-brand img {
-  width: 34px;
-  height: 34px;
-  border-radius: 9px;
-  box-shadow: 0 0 0 1px rgb(255 255 255 / 12%);
-}
-
-.sidebar-brand-text {
-  display: grid;
-  line-height: 1.2;
-}
-
-.sidebar-brand-text > span {
-  color: #fff;
-  font-size: 1.0625rem;
-  font-weight: 650;
-  letter-spacing: -0.02em;
-}
-
-.sidebar-brand-text small {
-  color: var(--brand-300);
-  font-size: 0.6875rem;
-  font-weight: 500;
-  letter-spacing: 0.01em;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
 }
 
 .sidebar-workspace {
   display: flex;
-  flex-direction: row;
-  align-items: center;
-  gap: 10px;
-  text-align: left;
-  margin: 0 14px 8px;
-  padding: 10px 12px;
+  flex-direction: column;
+  gap: 2px;
+  margin: 4px 14px 10px;
+  padding: 12px 14px;
   border-radius: var(--radius-md);
-  background: rgb(255 255 255 / 6%);
-  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 8%);
-  color: var(--brand-300);
-}
-
-.sidebar-workspace > span {
-  display: grid;
-  gap: 1px;
-  min-width: 0;
+  background: var(--surface);
+  box-shadow: 0 0 0 1px var(--hairline);
 }
 
 .sidebar-workspace .workspace-name {
-  color: var(--brand-300);
-  font-size: 0.6875rem;
-  font-weight: 500;
+  color: var(--muted-2);
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
 }
 
 .sidebar-workspace strong {
-  color: #fff;
+  color: var(--ink);
   font-size: 0.875rem;
   font-weight: 600;
 }
 
 .sidebar-caption {
   margin: 0;
-  color: rgb(159 179 207 / 70%);
-  font-size: 0.6875rem;
+  color: var(--muted-2);
+  font-size: 0.68rem;
   font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  letter-spacing: 0.06em;
 }
 
 .sidebar-navigation {
   display: flex;
   flex-direction: column;
   gap: 2px;
-  padding: 12px 12px;
+  padding: 10px 12px;
 }
 
 .sidebar-navigation .sidebar-caption {
-  margin: 8px 10px 8px;
+  margin: 6px 10px 6px;
 }
 
 .sidebar-link {
-  position: relative;
   display: flex;
   align-items: center;
-  gap: 11px;
-  min-height: 40px;
+  min-height: 36px;
   padding: 0 12px;
-  border-radius: var(--radius-md);
-  color: var(--brand-200);
+  border-radius: 10px;
+  color: var(--ink-2);
   font-size: 0.875rem;
   font-weight: 500;
   text-decoration: none;
-  transition: background-color 140ms ease, color 140ms ease;
-}
-
-.sidebar-link .icon {
-  flex: none;
-  opacity: 0.85;
+  transition: background-color 120ms ease, color 120ms ease;
 }
 
 .sidebar-link:hover {
-  background: rgb(255 255 255 / 7%);
-  color: #fff;
+  background: rgb(0 0 0 / 5%);
+  color: var(--ink);
 }
 
 .sidebar-link:active {
-  background: rgb(255 255 255 / 10%);
+  background: rgb(0 0 0 / 8%);
 }
 
-/* The current page: a lit row with a blue rail on its left edge. */
+/* The current page: a white chip, like a selected row in a macOS sidebar. */
 .sidebar-link[aria-current="page"] {
-  background: rgb(255 255 255 / 11%);
-  box-shadow: none;
-  color: #fff;
+  background: var(--surface);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 8%), 0 0 0 1px var(--hairline);
+  color: var(--ink);
   font-weight: 600;
-}
-
-.sidebar-link[aria-current="page"] .icon {
-  color: #7fb0ff;
-  opacity: 1;
-}
-
-.sidebar-link[aria-current="page"]::before {
-  content: "";
-  position: absolute;
-  left: -12px;
-  top: 9px;
-  bottom: 9px;
-  width: 3px;
-  border-radius: 0 3px 3px 0;
-  background: #5b9bff;
-}
-
-.sidebar-link:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 3px rgb(91 155 255 / 55%);
 }
 
 .sidebar-footer {
   margin-top: auto;
   padding: 14px;
-  border-top: 1px solid rgb(255 255 255 / 8%);
+  border-top: 1px solid var(--hairline);
 }
 
 .sidebar-footer .account-menu {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: center;
-  gap: 10px 10px;
-}
-
-.account-avatar {
-  display: grid;
-  place-items: center;
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  background: linear-gradient(135deg, #3b82f6, #1e40af);
-  color: #fff;
-  font-size: 0.875rem;
-  font-weight: 600;
+  gap: 10px;
 }
 
 .sidebar-footer .account-identity {
@@ -249,7 +180,7 @@
 
 .sidebar-footer .account-email {
   overflow: hidden;
-  color: #fff;
+  color: var(--ink);
   font-size: 0.8125rem;
   font-weight: 600;
   text-overflow: ellipsis;
@@ -257,7 +188,7 @@
 }
 
 .sidebar-footer .account-role {
-  color: var(--brand-300);
+  color: var(--muted);
   font-size: 0.75rem;
 }
 
@@ -280,18 +211,6 @@
   background: var(--fill-stronger);
 }
 
-.sidebar-footer .sign-out-button {
-  grid-column: 1 / -1;
-  background: rgb(255 255 255 / 8%);
-  color: var(--brand-200);
-  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 10%);
-}
-
-.sidebar-footer .sign-out-button:hover {
-  background: rgb(255 255 255 / 14%);
-  color: #fff;
-}
-
 /* ============ Page headings ============ */
 
 .intro,
@@ -299,8 +218,7 @@
 .review-heading,
 .issue-map-heading,
 .issue-detail-heading {
-  padding: 36px 0 24px;
-  animation: fade-up 240ms ease both;
+  padding: 40px 0 28px;
 }
 
 .intro h1,
@@ -311,10 +229,10 @@
 .workspace-layout .overview-page h1 {
   margin: 0;
   color: var(--ink);
-  font-size: clamp(1.75rem, 2.4vw, 2.25rem);
-  font-weight: 650;
-  line-height: 1.12;
-  letter-spacing: -0.025em;
+  font-size: clamp(2rem, 3.2vw, 2.75rem);
+  font-weight: 600;
+  line-height: 1.07;
+  letter-spacing: -0.028em;
 }
 
 .intro > p:last-child,
@@ -322,9 +240,9 @@
 .review-heading p:last-child,
 .issue-map-heading p:last-child {
   max-width: 62ch;
-  margin: 8px 0 0;
+  margin: 10px 0 0;
   color: var(--muted);
-  font-size: 1rem;
+  font-size: 1.0625rem;
   line-height: 1.47;
   letter-spacing: -0.012em;
 }
@@ -333,19 +251,10 @@
 .detections-header .eyebrow,
 .review-heading .eyebrow {
   margin: 0 0 8px;
-  color: var(--accent);
-  font-size: 0.6875rem;
-  font-weight: 700;
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
-}
-
-/* Panel eyebrows are quieter than page eyebrows: the heading leads. */
-.panel-heading .eyebrow,
-.review-panel-heading .eyebrow,
-.issue-filters .eyebrow,
-.issue-panel .eyebrow {
-  color: var(--muted-2);
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
 }
 
 /* ============ Cards ============ */
@@ -358,8 +267,7 @@
   border: 0;
   border-radius: var(--radius-lg);
   background: var(--surface);
-  box-shadow: var(--shadow-card);
-  animation: fade-up 280ms ease both;
+  box-shadow: 0 0 0 1px var(--hairline), 0 2px 8px rgb(0 0 0 / 3%);
 }
 
 .upload-panel,
@@ -744,43 +652,6 @@ td a:hover {
   color: var(--accent-dark);
 }
 
-/* Severity badges carry a solid dot in the exact map-marker color. */
-.severity::before,
-.detection-severity::before {
-  content: "";
-  width: 7px;
-  height: 7px;
-  margin-right: 6px;
-  border-radius: 50%;
-  background: currentColor;
-}
-
-.severity.critical::before,
-.severity.high::before,
-.detection-severity.high::before {
-  background: var(--sev-critical);
-}
-
-.severity.moderate::before,
-.severity.medium::before,
-.detection-severity.medium::before {
-  background: var(--sev-moderate);
-}
-
-.severity.minor::before,
-.severity.low::before,
-.detection-severity.low::before {
-  background: var(--sev-minor);
-}
-
-.severity,
-.detection-severity,
-.status-pill,
-.detection-status,
-.review-status {
-  font-weight: 600;
-}
-
 /* ============ Tables ============ */
 
 .table-scroll,
@@ -923,307 +794,37 @@ tbody tr:hover td,
   background: var(--fill);
 }
 
-/* Empty job panel: an icon and one line, centred in the card. */
-.job-empty {
-  display: grid;
-  justify-items: center;
-  gap: 12px;
-  padding: 28px 12px;
-  border-radius: var(--radius-md);
-  background: var(--fill);
-  text-align: center;
-}
-
-.job-empty .empty-state {
-  max-width: 34ch;
-  margin: 0;
-  font-size: 0.875rem;
-}
-
-.job-empty-icon {
-  display: grid;
-  place-items: center;
-  width: 48px;
-  height: 48px;
-  border-radius: 12px;
-  background: var(--brand-800);
-  color: #fff;
-}
-
-.upload-icon {
-  display: grid;
-  place-items: center;
-  border-radius: 12px;
-}
-
-/* Analysis step tracker: a vertical timeline, one row per real job signal. */
-.job-steps {
-  position: relative;
-  display: grid;
-  gap: 4px;
-  margin: 0 0 20px;
-  padding: 0;
-  list-style: none;
-}
-
-.job-step {
-  position: relative;
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: start;
-  gap: 14px;
-  padding: 10px 12px;
-  border-radius: var(--radius-md);
-  transition: background-color 200ms ease;
-}
-
-/* Connector between markers. */
-.job-step:not(:last-child)::after {
-  content: "";
-  position: absolute;
-  left: 29px;
-  top: 46px;
-  bottom: -8px;
-  width: 2px;
-  border-radius: 1px;
-  background: var(--fill-strong);
-}
-
-.job-step.done:not(:last-child)::after {
-  background: var(--brand-700);
-}
-
-.job-step-marker {
-  position: relative;
-  z-index: 1;
-  display: grid;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  background: var(--fill);
-  box-shadow: inset 0 0 0 1px var(--border);
-  color: var(--muted-2);
-  transition: background-color 200ms ease, color 200ms ease;
-}
-
-.job-step-text {
-  display: grid;
-  gap: 2px;
-  padding-top: 2px;
-  line-height: 1.35;
-}
-
-.job-step-text strong {
-  color: var(--muted);
-  font-size: 0.9375rem;
-  font-weight: 600;
-}
-
-.job-step-text > span {
-  color: var(--muted-2);
-  font-size: 0.8125rem;
-}
-
-.job-step.done .job-step-marker {
-  background: var(--brand-700);
-  box-shadow: none;
-  color: #fff;
-}
-
-.job-step.done .job-step-text strong {
-  color: var(--ink);
-}
-
-.job-step.active {
-  background: var(--accent-tint);
-}
-
-.job-step.active .job-step-marker {
-  background: var(--accent);
-  box-shadow: 0 0 0 4px rgb(37 99 235 / 18%);
-  color: #fff;
-}
-
-.job-step.active .job-step-text strong {
-  color: var(--ink);
-}
-
-.job-step.active .job-step-text > span {
-  color: var(--accent-dark);
-  font-variant-numeric: tabular-nums;
-}
-
-.job-step.failed {
-  background: var(--red-tint);
-}
-
-.job-step.failed .job-step-marker {
-  background: var(--sev-critical);
-  box-shadow: none;
-  color: #fff;
-}
-
-.job-step.failed .job-step-text strong,
-.job-step.failed .job-step-text > span {
-  color: var(--red);
-}
-
-/* A sweeping shimmer along the bottom of the active row: motion says "working"
-   without pretending to know a percentage. */
-.job-step-pulse {
-  position: absolute;
-  right: 12px;
-  bottom: 6px;
-  left: 62px;
-  height: 3px;
-  overflow: hidden;
-  border-radius: var(--radius-pill);
-  background: rgb(37 99 235 / 12%);
-}
-
-.job-step-pulse::after {
-  content: "";
-  position: absolute;
-  inset: 0 auto 0 0;
-  width: 35%;
-  border-radius: inherit;
-  background: linear-gradient(90deg, transparent, var(--accent), transparent);
-  animation: job-sweep 1.4s ease-in-out infinite;
-}
-
-@keyframes job-sweep {
-  from {
-    transform: translateX(-100%);
-  }
-  to {
-    transform: translateX(290%);
-  }
-}
-
-.job-details {
-  padding-top: 16px;
-  border-top: 1px solid var(--hairline);
-}
-
-.job-empty .secondary-button {
-  background: var(--surface);
-  box-shadow: inset 0 0 0 1px var(--border);
-}
-
-/* Recent inspections: one row per remembered job, linking to its results. */
-.recent-jobs {
-  display: grid;
-  margin: 0 -10px;
-  padding: 0;
-  list-style: none;
-}
-
-.recent-jobs a {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 14px;
-  padding: 12px 10px;
-  border-radius: var(--radius-md);
-  color: inherit;
-  text-decoration: none;
-  transition: background-color 120ms ease;
-}
-
-.recent-jobs li + li a {
-  box-shadow: 0 -1px 0 var(--hairline);
-}
-
-.recent-jobs a:hover {
-  background: var(--fill);
-}
-
-.recent-job-icon {
-  display: grid;
-  place-items: center;
-  width: 38px;
-  height: 38px;
-  border-radius: 10px;
-  background: var(--accent-tint);
-  color: var(--brand-700);
-}
-
-.recent-job-main {
-  display: grid;
-  min-width: 0;
-  line-height: 1.35;
-}
-
-.recent-job-main strong {
-  overflow: hidden;
-  color: var(--ink);
-  font-size: 0.9375rem;
-  font-weight: 600;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.recent-job-main span {
-  color: var(--muted);
-  font-size: 0.8125rem;
-}
-
-.recent-job-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  color: var(--accent-dark);
-  font-size: 0.8125rem;
-  font-weight: 500;
-  white-space: nowrap;
-}
-
-@media (max-width: 600px) {
-  .recent-job-link {
-    display: none;
-  }
-}
-
-.file-drop strong {
-  color: var(--ink);
-}
-
-/* Progress: a slim brand-blue track instead of the browser default. */
-.job-details progress {
-  height: 8px;
-  overflow: hidden;
-  border: 0;
-  border-radius: var(--radius-pill);
-  background: var(--fill-strong);
-  appearance: none;
-}
-
-.job-details progress::-webkit-progress-bar {
-  border-radius: var(--radius-pill);
-  background: var(--fill-strong);
-}
-
-.job-details progress::-webkit-progress-value {
-  border-radius: var(--radius-pill);
-  background: linear-gradient(90deg, var(--brand-700), var(--accent));
-}
-
-.job-details progress::-moz-progress-bar {
-  border-radius: var(--radius-pill);
-  background: linear-gradient(90deg, var(--brand-700), var(--accent));
-}
-
 /* ============ Overview ============ */
 
-/* The dashboard itself is styled in src/pages/Overview.css. */
 .workspace-layout .overview-page {
   display: grid;
   gap: 20px;
 }
 
 .workspace-layout .overview-page .intro {
-  padding-bottom: 4px;
+  padding-bottom: 8px;
+}
+
+.workspace-layout .overview-page .panel {
+  margin: 0;
+  padding: 32px;
+}
+
+.workspace-layout .overview-page .panel h2 {
+  margin: 0 0 8px;
+  font-size: 1.5rem;
+  letter-spacing: -0.02em;
+}
+
+.workspace-layout .overview-page .panel p {
+  max-width: 62ch;
+  margin: 0;
+  color: var(--muted);
+  font-size: 1rem;
+}
+
+.workspace-layout .overview-page .page-navigation {
+  margin-top: 18px;
 }
 
 /* ============ Issue map ============ */
@@ -1315,33 +916,6 @@ tbody tr:hover td,
 .issue-facts dd {
   color: var(--ink);
   font-size: 0.9375rem;
-}
-
-/* Base map: muted so severity markers are the brightest thing on it.
-   Only the tile pane is filtered; markers and popups keep full color. */
-.issue-map .leaflet-tile-pane {
-  filter: saturate(0.35) contrast(0.95) brightness(1.03);
-}
-
-/* Clusters in the brand navy instead of the plugin default lime/yellow/orange,
-   which read as severity colors they do not mean. */
-.issue-map .marker-cluster-small,
-.issue-map .marker-cluster-medium,
-.issue-map .marker-cluster-large {
-  background-color: rgb(30 58 95 / 22%);
-}
-
-.issue-map .marker-cluster-small div,
-.issue-map .marker-cluster-medium div,
-.issue-map .marker-cluster-large div {
-  background-color: var(--brand-700);
-  color: #fff;
-  font-weight: 650;
-  box-shadow: 0 2px 6px rgb(15 23 42 / 30%);
-}
-
-.issue-map .marker-cluster span {
-  font-family: inherit;
 }
 
 /* ============ Issue detail ============ */
@@ -1549,246 +1123,10 @@ tr.evidence-row td {
 
 /* ============ Sign-in ============ */
 
-/* Split layout: the product story on navy at left, the form on the canvas
-   at right. Below 960px the story is hidden and the form stands alone. */
 .login-page {
-  display: grid;
-  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
-  align-items: stretch;
   min-height: 100vh;
-  padding: 0;
-  background: var(--canvas);
-}
-
-.login-panel {
-  position: relative;
-  display: grid;
-  place-items: center;
-  padding: 72px 24px 40px;
-}
-
-.login-home-link {
-  position: absolute;
-  top: 24px;
-  left: 28px;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--muted);
-  font-size: 0.875rem;
-  font-weight: 500;
-  text-decoration: none;
-}
-
-.login-home-link:hover {
-  color: var(--ink);
-}
-
-.icon-flip {
-  transform: scaleX(-1);
-}
-
-.login-showcase {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 36px;
-  padding: 44px clamp(32px, 5vw, 72px);
-  overflow: hidden;
-  background:
-    radial-gradient(circle at 85% 10%, rgb(59 130 246 / 22%), transparent 45%),
-    linear-gradient(160deg, var(--brand-800) 0%, var(--brand-950) 100%);
-  color: var(--brand-200);
-}
-
-/* Faint lane markings: a quiet nod to roads behind the copy. */
-.login-showcase::after {
-  content: "";
-  position: absolute;
-  right: 12%;
-  bottom: -10%;
-  width: 6px;
-  height: 70%;
-  background: repeating-linear-gradient(180deg, rgb(255 255 255 / 9%) 0 46px, transparent 46px 86px);
-  transform: rotate(18deg);
-  pointer-events: none;
-}
-
-.login-showcase-brand {
-  display: flex;
-  text-decoration: none;
-  align-items: center;
-  gap: 12px;
-  color: #fff;
-  font-size: 1.125rem;
-  font-weight: 650;
-  letter-spacing: -0.02em;
-}
-
-.login-showcase-brand img {
-  width: 36px;
-  height: 36px;
-  border-radius: 9px;
-}
-
-.login-showcase-copy {
-  max-width: 520px;
-}
-
-.login-showcase-eyebrow {
-  margin: 0 0 12px;
-  color: #7fb0ff;
-  font-size: 0.75rem;
-  font-weight: 700;
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
-}
-
-.login-showcase-copy h2 {
-  margin: 0;
-  color: #fff;
-  font-size: clamp(1.75rem, 2.6vw, 2.375rem);
-  font-weight: 650;
-  line-height: 1.15;
-  letter-spacing: -0.028em;
-}
-
-.login-showcase-copy p {
-  margin: 14px 0 0;
-  color: var(--brand-200);
-  font-size: 1rem;
-  line-height: 1.55;
-}
-
-.login-sample {
-  position: relative;
-  z-index: 1;
-  width: min(100%, 380px);
-  padding: 16px 18px;
-  border-radius: var(--radius-lg);
-  background: var(--surface);
-  box-shadow: 0 18px 40px rgb(0 0 0 / 35%);
-  color: var(--ink);
-  animation: fade-up 400ms ease both;
-}
-
-.login-sample-tag {
-  display: inline-block;
-  margin-bottom: 10px;
-  color: var(--muted-2);
-  font-size: 0.6875rem;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-
-.login-sample-row {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 12px;
-}
-
-.login-sample-row .issue-symbol svg {
-  width: 32px;
-  height: 32px;
-}
-
-.login-sample-row > div {
-  display: grid;
-  line-height: 1.3;
-}
-
-.login-sample-row strong {
-  font-size: 0.9375rem;
-}
-
-.login-sample-row > div span {
-  color: var(--muted);
-  font-size: 0.8125rem;
-}
-
-.login-sample-bar {
-  height: 6px;
-  margin-top: 14px;
-  overflow: hidden;
-  border-radius: var(--radius-pill);
+  padding: 24px;
   background: var(--fill);
-}
-
-.login-sample-bar span {
-  display: block;
-  height: 100%;
-  border-radius: inherit;
-  background: linear-gradient(90deg, var(--brand-700), var(--accent));
-}
-
-.login-sample-meta {
-  display: flex;
-  justify-content: space-between;
-  margin-top: 6px;
-  color: var(--muted);
-  font-size: 0.75rem;
-}
-
-.login-facts {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 16px;
-  margin: 0;
-  padding: 20px 0 0;
-  border-top: 1px solid rgb(255 255 255 / 10%);
-  list-style: none;
-}
-
-.login-facts li {
-  display: grid;
-  gap: 10px;
-}
-
-.login-facts li > span:last-child {
-  display: grid;
-  gap: 2px;
-}
-
-.login-facts strong {
-  color: #fff;
-  font-size: 0.875rem;
-  font-weight: 600;
-}
-
-.login-facts li > span:last-child > span {
-  color: var(--brand-300);
-  font-size: 0.8125rem;
-  line-height: 1.4;
-}
-
-.login-fact-icon {
-  display: grid;
-  place-items: center;
-  width: 34px;
-  height: 34px;
-  border-radius: 9px;
-  background: rgb(255 255 255 / 8%);
-  color: #7fb0ff;
-}
-
-/* The showcase already carries the logo on wide screens. */
-@media (min-width: 961px) {
-  .login-panel .login-brand {
-    display: none;
-  }
-}
-
-@media (max-width: 960px) {
-  .login-page {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .login-showcase {
-    display: none;
-  }
 }
 
 .login-card {
@@ -1916,20 +1254,8 @@ tr.evidence-row td {
     grid-template-columns: 1fr auto;
     align-items: center;
     border-right: 0;
-    border-bottom: 0;
-    background: var(--brand-900);
-  }
-
-  .sidebar-brand-text small {
-    display: none;
-  }
-
-  .sidebar-link[aria-current="page"]::before {
-    display: none;
-  }
-
-  .account-avatar {
-    display: none;
+    border-bottom: 1px solid var(--hairline);
+    background: rgb(255 255 255 / 85%);
   }
 
   .sidebar-brand {
@@ -2027,6 +1353,7 @@ tr.evidence-row td {
 }
 
 @media (prefers-reduced-transparency: reduce) {
+  .workspace-sidebar,
   .issue-legend,
   .map-status {
     background: var(--surface);

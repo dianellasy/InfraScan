@@ -2,16 +2,6 @@ import { useEffect, useState, type FormEvent } from "react";
 import { endpoints } from "./api/endpoints.ts";
 import { uploadAndSubmit, type UploadStage } from "./api/directUpload.ts";
 import { request } from "./api/request.ts";
-import { useAuth } from "./auth/AuthContext.ts";
-import { Icon } from "./components/Icon.tsx";
-import { JobProgress } from "./JobProgress.tsx";
-import {
-  readRecentJobs,
-  recentJobLabel,
-  recordRecentJob,
-  rememberOpenedJob,
-  type RecentJob,
-} from "./recentJobs.ts";
 import { EvidenceImage } from "./issues/EvidenceImage.tsx";
 import { fetchJobIssues } from "./issues/api.ts";
 import { reviewReasonLabel, severityInfo, statusLabel } from "./issues/constants.ts";
@@ -19,7 +9,6 @@ import type { Issue } from "./issues/types.ts";
 import { focusBounds, issueHref, jobHref, mapHref } from "./routing.ts";
 import { UTC_OFFSET_OPTIONS, browserUtcOffset, formatUtcOffset } from "./utcOffset.ts";
 import { readPhotoMetadata, toDateTimeLocal } from "./photoMetadata.ts";
-import { formatDateTime } from "./issues/format.ts";
 import "./App.css";
 
 type Job = {
@@ -27,8 +16,6 @@ type Job = {
   status: string;
   /** Absent until the first status response when the page is opened from a job link. */
   submitted_at?: string;
-  started_at?: string | null;
-  completed_at?: string | null;
   progress?: number | null;
   error?: string | null;
 };
@@ -99,10 +86,6 @@ function isSuccessful(status: string) {
 
 /** Render with `key={jobId}`: `jobId` (from `#/jobs/<id>`) only seeds the initial state. */
 function App({ jobId }: { jobId?: string }) {
-  // Outside AuthGate (isolated tests) there is no user; keep their jobs separate.
-  const userId = useAuth()?.user.id ?? "anonymous";
-  // Read once per visit: the page is re-keyed on every navigation.
-  const [recentJobs] = useState<RecentJob[]>(() => readRecentJobs(userId));
   const [file, setFile] = useState<File | null>(null);
   const [capturedAt, setCapturedAt] = useState("");
   const [latitude, setLatitude] = useState("");
@@ -212,15 +195,6 @@ function App({ jobId }: { jobId?: string }) {
         const updatedJob = await request<Job>(endpoints.job(activeJobId).url);
         if (!active) return;
         setJob(updatedJob);
-        // A job opened from its link joins the Recent inspections list too.
-        if (updatedJob.submitted_at) {
-          rememberOpenedJob(userId, {
-            jobId: updatedJob.job_id,
-            submittedAt: updatedJob.submitted_at,
-            fileName: "",
-            kind: "unknown",
-          });
-        }
 
         if (isTerminal(updatedJob.status)) {
           if (isSuccessful(updatedJob.status)) {
@@ -263,7 +237,7 @@ function App({ jobId }: { jobId?: string }) {
       active = false;
       if (timeoutId !== undefined) window.clearTimeout(timeoutId);
     };
-  }, [activeJobId, userId]);
+  }, [activeJobId]);
 
   async function submitMedia(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -334,13 +308,6 @@ function App({ jobId }: { jobId?: string }) {
         setUploadStage,
       );
       setJob(acceptedJob);
-      // Remembered so the Upload page can link back after the user navigates away.
-      recordRecentJob(userId, {
-        jobId: acceptedJob.job_id,
-        submittedAt: acceptedJob.submitted_at ?? new Date().toISOString(),
-        fileName: file.name,
-        kind: isVideoFile(file) ? "video" : "image",
-      });
       // A job link keeps the results reachable after visiting the map or an Issue.
       window.location.hash = jobHref(acceptedJob.job_id);
     } catch (submitError) {
@@ -368,7 +335,7 @@ function App({ jobId }: { jobId?: string }) {
     <div className="upload-page">
 
       <section className="intro">
-        <p className="eyebrow">New inspection</p>
+        <p className="eyebrow">IMAGE ANALYSIS</p>
         <h1>Inspect road conditions</h1>
         <p>Upload road images or videos to detect and review infrastructure issues.</p>
       </section>
@@ -387,16 +354,15 @@ function App({ jobId }: { jobId?: string }) {
         <section className="panel upload-panel">
           <div className="panel-heading">
             <div>
-              <p className="eyebrow">Step 1</p>
+              <p className="eyebrow">NEW SUBMISSION</p>
               <h2>Upload media</h2>
             </div>
+            <span className="step-number">01</span>
           </div>
 
           <form onSubmit={submitMedia}>
             <label className="file-drop">
-              <span className="upload-icon" aria-hidden="true">
-                <Icon name="upload" size={22} />
-              </span>
+              <span className="upload-icon" aria-hidden="true">↑</span>
               <strong>Choose a road image or video</strong>
               <span>JPEG: 5 MB, up to 4032 × 3024. MP4 from a VIOFO A119 Mini 2: 1 GB, 10 minutes, with embedded GPS.</span>
               <input
@@ -530,26 +496,13 @@ function App({ jobId }: { jobId?: string }) {
         <section className="panel job-panel">
           <div className="panel-heading">
             <div>
-              <p className="eyebrow">Step 2</p>
+              <p className="eyebrow">ANALYSIS</p>
               <h2>Job status</h2>
             </div>
             <span className={`status-pill ${job ? job.status.toLowerCase() : "idle"}`}>
               {jobStatusLabel}
             </span>
           </div>
-          {(job || submitting) && (
-            <JobProgress
-              uploadStage={submitting ? (uploadStage ?? "uploading") : null}
-              status={job ? job.status.toLowerCase() : null}
-              resultsLoading={loadingDetections}
-              kind={
-                job ? recentJobs.find((recent) => recent.jobId === job.job_id)?.kind : undefined
-              }
-              startedAt={job?.started_at}
-              completedAt={job?.completed_at}
-              error={job?.error}
-            />
-          )}
           {job ? (
             <div className="job-details">
               <div>
@@ -573,61 +526,13 @@ function App({ jobId }: { jobId?: string }) {
                 <p className="polling-note">Checking for updates automatically…</p>
               )}
             </div>
-          ) : submitting ? null : (
-            <div className="job-empty">
-              <span className="job-empty-icon" aria-hidden="true">
-                <Icon name="scan" size={24} />
-              </span>
-              <p className="empty-state">
-                Submit a JPEG image or MP4 video to start an analysis job. Its status will appear here.
-              </p>
-              {recentJobs.length > 0 && (
-                <a className="secondary-button" href={jobHref(recentJobs[0].jobId)}>
-                  Open your last inspection
-                  <Icon name="arrowRight" size={14} />
-                </a>
-              )}
-            </div>
+          ) : (
+            <p className="empty-state">
+              Submit a JPEG image or MP4 video to start an analysis job. Its status will appear here.
+            </p>
           )}
         </section>
       </div>
-
-      {!job && recentJobs.length > 0 && (
-        <section className="panel results-panel" aria-labelledby="recent-heading">
-          <div className="panel-heading">
-            <div>
-              <p className="eyebrow">This browser</p>
-              <h2 id="recent-heading">Recent inspections</h2>
-            </div>
-            <span className="result-count">
-              {recentJobs.length} job{recentJobs.length === 1 ? "" : "s"}
-            </span>
-          </div>
-          <ul className="recent-jobs">
-            {recentJobs.map((recent) => (
-              <li key={recent.jobId}>
-                <a href={jobHref(recent.jobId)}>
-                  <span className="recent-job-icon" aria-hidden="true">
-                    <Icon name={recent.kind === "image" ? "scan" : "camera"} size={18} />
-                  </span>
-                  <span className="recent-job-main">
-                    <strong>{recentJobLabel(recent)}</strong>
-                    <span>
-                      {recent.kind === "video" ? "Video · " : recent.kind === "image" ? "Image · " : ""}
-                      submitted{" "}
-                      {new Date(recent.submittedAt).toLocaleString()}
-                    </span>
-                  </span>
-                  <span className="recent-job-link">
-                    View results
-                    <Icon name="arrowRight" size={14} />
-                  </span>
-                </a>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
 
       {job && isSuccessful(job.status) && detections.length > 0 && (
         <section className="panel results-panel" aria-labelledby="annotated-heading">
@@ -793,7 +698,7 @@ function App({ jobId }: { jobId?: string }) {
                       <td>{detection.frame_timestamp == null ? "" : `${detection.frame_timestamp.toFixed(2)} s`}</td>
                       <td>
                         {detection.observed_at
-                          ? formatDateTime(detection.observed_at)
+                          ? new Date(detection.observed_at).toLocaleString()
                           : "—"}
                       </td>
                       <td>

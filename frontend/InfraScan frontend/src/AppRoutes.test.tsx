@@ -1,5 +1,5 @@
 import type { Session } from "./auth/authClient.ts";
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { AppRoutes } from "./AppRoutes.tsx";
@@ -36,41 +36,6 @@ async function signIn(password = VALID_PASSWORD) {
   await user.click(screen.getByRole("button", { name: "Sign in" }));
   return user;
 }
-
-describe("public home page", () => {
-  it("greets a signed-out visitor at the bare address without calling the API", async () => {
-    const fetchMock = stubFetch(() => jsonResponse({}));
-    window.location.hash = "";
-    render(<AppRoutes />);
-
-    expect(
-      await screen.findByRole("heading", { level: 1, name: /Every pothole on the map/ }),
-    ).toBeInTheDocument();
-    expect(screen.queryByLabelText("Email address")).not.toBeInTheDocument();
-    expect(fetchMock).not.toHaveBeenCalled();
-  });
-
-  it("leads from Sign in to the sign-in form, then to the Overview", async () => {
-    stubFetch((url) =>
-      jsonResponse(
-        url.pathname === "/api/v1/issues"
-          ? { items: [], total: 0, page: 1, page_size: 1 }
-          : {},
-      ),
-    );
-    window.location.hash = "";
-    render(<AppRoutes />);
-
-    const header = await screen.findByRole("banner");
-    await userEvent.setup().click(within(header).getByRole("link", { name: "Sign in" }));
-    expect(await screen.findByRole("heading", { name: "Welcome back!" })).toBeInTheDocument();
-
-    await signIn();
-    expect(
-      await screen.findByRole("heading", { name: "Road condition overview" }),
-    ).toBeInTheDocument();
-  });
-});
 
 describe("authentication gate", () => {
   it("shows only the sign-in page to an unauthenticated user", async () => {

@@ -27,9 +27,6 @@ export function AccountMenu() {
   if (!auth) return null;
   return (
     <div className="account-menu">
-      <span className="account-avatar" aria-hidden="true">
-        {auth.user.email.charAt(0).toUpperCase()}
-      </span>
       <div className="account-identity">
         <span className="account-email">{auth.user.email}</span>
         <span className="account-role">{roleLabel(auth.user)}</span>
