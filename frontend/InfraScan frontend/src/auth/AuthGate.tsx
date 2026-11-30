@@ -1,5 +1,7 @@
 import { Fragment, useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { Landing } from "../pages/Landing.tsx";
 import { Login } from "../pages/Login.tsx";
+import { useIsSiteHome } from "../routing.ts";
 import { AuthContext, type AuthContextValue } from "./AuthContext.ts";
 import { auth, authConfigError, type AuthError, type Session } from "./authClient.ts";
 import { onUnauthorized } from "./session.ts";
@@ -26,6 +28,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
   const [state, setState] = useState<GateState>({ status: "restoring" });
   const [working, setWorking] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
+  const atSiteHome = useIsSiteHome();
 
   useEffect(() => {
     let active = true;
@@ -119,6 +122,9 @@ export function AuthGate({ children }: { children: ReactNode }) {
   }
   if (context === null) {
     const notice = state.status === "signed-out" ? state.notice : null;
+    // The bare site address is the public home page. A session-expiry notice
+    // always goes to sign-in, so the message is never hidden behind it.
+    if (atSiteHome && notice === null) return <Landing />;
     return (
       <Login onSignIn={signIn} onSignUp={signUp} loading={working} error={authError ?? notice} />
     );

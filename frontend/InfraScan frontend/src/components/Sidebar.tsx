@@ -11,6 +11,7 @@ import {
 } from "../auth/AuthContext.ts";
 
 import type { Route } from "../routing.ts";
+import { Icon, type IconName } from "./Icon.tsx";
 
 import "./Sidebar.css";
 
@@ -18,6 +19,7 @@ import "./Sidebar.css";
 type SidebarItem = {
     label: string;
     href: string;
+    icon: IconName;
     routes: Route["name"][]; // array of routes that can see this item
     privileged?: boolean; // if true, only privileged users can see this item
 };
@@ -27,27 +29,32 @@ const NAV_ITEMS: SidebarItem[] = [
     {
         label: "Overview",
         href: "#/overview",
+        icon: "overview",
         routes: ["overview"],
     },
     {
         label: "Detections",
         href: "#/detections",
+        icon: "list",
         routes: ["detections", "detection"],
         privileged: true,
     },
     {
         label: "Upload",
         href: "#/",
+        icon: "upload",
         routes: ["upload"],
     },
     {
         label: "Issue Map",
         href: "#/map",
+        icon: "map",
         routes: ["map", "issue"],
     },
     {
         label: "Review queue",
         href: "#/review",
+        icon: "review",
         routes: ["review"],
     },
 ];
@@ -67,66 +74,66 @@ export function Sidebar({ route }: SidebarProps) {
         (item) =>
             !item.privileged ||
             (auth !== null && isPrivileged(auth.user))
-);
+    );
 
-return (
-    <aside className="workspace-sidebar">
+    return (
+        <aside className="workspace-sidebar">
 
-        {/* Project Branding */}
-        <a
-            href="#/overview"
-            className="sidebar-brand"
-            aria-label="InfraScan home"
-        >
-            <img src={infrascanLogo} alt="" />
-            <span>InfraScan</span>
-        </a>
+            {/* Project Branding */}
+            <a
+                href="#/overview"
+                className="sidebar-brand"
+                aria-label="InfraScan home"
+            >
+                <img src={infrascanLogo} alt="" />
+                <span className="sidebar-brand-text">
+                    <span>InfraScan</span>
+                    <small>Road condition intelligence</small>
+                </span>
+            </a>
 
-        {/*  DISPLAY ONLY: Workspace Information */}
-        <section className="sidebar-workspace">
-            <span className="workspace-name">
-                MUNICIPAL WORKSPACE
-            </span>
+            {/* DISPLAY ONLY: Workspace Information */}
+            <section className="sidebar-workspace">
+                <Icon name="pin" size={16} />
+                <span>
+                    <span className="workspace-name">Municipal workspace</span>
+                    <strong>Fullerton, CA</strong>
+                </span>
+            </section>
 
-        {/* Navigation Items */}
-        <strong>Fullerton, CA</strong>
-        </section>
+            {/* Application Navigation */}
+            <nav
+                className="sidebar-navigation"
+                aria-label="Workspace navigation"
+            >
+                <p className="sidebar-caption">Operations</p>
 
-        {/* Application Navigation */}
-        <nav
-            className="sidebar-navigation"
-            aria-label="Workspace navigation"
-        >
-            <p className="sidebar-caption">OPERATIONS</p>
+                {visibleItems.map((item) => {
+                    // the curr route determines which item is active
+                    const isActive = item.routes.includes(route);
 
-            {visibleItems.map((item) => {
-                // the curr route determines which item is active
-                const isActive = item.routes.includes(route);
+                    return (
+                        <a
+                            key={item.href}
+                            href={item.href}
+                            className={
+                                isActive
+                                    ? "sidebar-link active"
+                                    : "sidebar-link"
+                            }
+                            aria-current={isActive ? "page" : undefined}
+                        >
+                            <Icon name={item.icon} />
+                            <span>{item.label}</span>
+                        </a>
+                    );
+                })}
+            </nav>
 
-                return (
-                    <a
-                        key={item.href}
-                        href={item.href}
-                        className={
-                            isActive
-                                ? "sidebar-link active"
-                                : "sidebar-link"
-                        }
-                        aria-current={isActive ? "page" : undefined}
-                    >
-                        {item.label}
-                    </a>
-                );
-            })}
-        </nav>
-
-        {/* User Account Section */}
-        <div className="sidebar-footer">
-
-        {/* From the TopBar to SideBar */}
-        <AccountMenu />
-
-      </div>
-    </aside>
-  );
+            {/* User Account Section */}
+            <div className="sidebar-footer">
+                <AccountMenu />
+            </div>
+        </aside>
+    );
 }

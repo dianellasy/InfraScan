@@ -1,57 +1,73 @@
 /*
  * InfraScan design tokens.
  *
- * Modelled on apple.com: a pure white canvas, true neutral grays (no green or
- * blue cast), one blue for actions, and color used only to carry meaning
- * (severity, status). Every stylesheet uses these variables instead of raw
- * colors, so the whole app stays one palette.
+ * A civic operations console: a deep municipal-navy frame (sidebar, brand),
+ * a light slate canvas with white cards, one blue for actions, and color
+ * used only to carry meaning. Severity (red / orange / yellow) is the loudest
+ * color on screen, and the navy brand can never be mistaken for it.
+ * Every stylesheet uses these variables instead of raw colors.
  */
 :root {
-  /* Canvas and surfaces */
-  --canvas: #ffffff;
+  /* Brand: municipal navy (sidebar, brand marks, dark panels) */
+  --brand-950: #0a1628;
+  --brand-900: #0f2038;
+  --brand-800: #172c4a;
+  --brand-700: #1e3a5f;
+  --brand-300: #9fb3cf;
+  --brand-200: #c9d6e8;
+
+  /* Canvas and surfaces: slate-tinted so white cards stand off the page */
+  --canvas: #f5f7fa;
   --surface: #ffffff;
-  --fill: #f5f5f7; /* grouped areas, table headers, wells */
-  --fill-strong: #e8e8ed; /* hover, secondary buttons */
-  --fill-stronger: #dcdce1; /* pressed */
+  --fill: #f1f4f8; /* grouped areas, table headers, wells */
+  --fill-strong: #e5e9f0; /* hover, secondary buttons */
+  --fill-stronger: #d6dce5; /* pressed */
 
   /* Text */
-  --ink: #1d1d1f;
-  --ink-2: #424245;
-  --muted: #6e6e73;
-  --muted-2: #86868b;
+  --ink: #0f172a;
+  --ink-2: #334155;
+  --muted: #5b6576;
+  --muted-2: #8a93a3;
 
   /* Lines */
-  --border: #d2d2d7; /* inputs, controls */
-  --hairline: rgb(0 0 0 / 8%); /* card edges, row dividers */
+  --border: #d3d9e2; /* inputs, controls */
+  --hairline: rgb(15 23 42 / 8%); /* card edges, row dividers */
 
-  /* Accent (Apple system blue) */
-  --accent: #0071e3;
-  --accent-hover: #0077ed;
-  --accent-dark: #0066cc; /* links and text on white */
-  --accent-tint: #eaf3fe;
-  --focus-ring: 0 0 0 4px rgb(0 113 227 / 22%);
+  /* Accent: one action blue */
+  --accent: #2563eb;
+  --accent-hover: #1d4ed8;
+  --accent-dark: #1d4ed8; /* links and text on white */
+  --accent-tint: #eef3fe;
+  --focus-ring: 0 0 0 4px rgb(37 99 235 / 22%);
 
-  /* Meaning */
-  --red: #d70015;
-  --red-tint: #fff0f0;
-  --red-border: #ffc9c9;
-  --orange: #b25000;
-  --orange-tint: #fff4e6;
-  --yellow: #8a6100;
-  --yellow-tint: #fdf6dd;
-  --green: #1a7f37;
-  --green-tint: #eaf7ee;
-  --purple: #7232a8;
-  --purple-tint: #f5eefc;
-  --purple-border: #e2d0f5;
+  /* Severity: solid colors shared by map markers, badge dots and charts.
+     Keep in sync with SEVERITIES in src/issues/constants.ts. */
+  --sev-critical: #dc2626;
+  --sev-moderate: #ea580c;
+  --sev-minor: #eab308;
+
+  /* Meaning: text colors on their tints */
+  --red: #b91c1c;
+  --red-tint: #fef2f2;
+  --red-border: #fecaca;
+  --orange: #c2410c;
+  --orange-tint: #fff7ed;
+  --yellow: #a16207;
+  --yellow-tint: #fefce8;
+  --green: #15803d;
+  --green-tint: #f0fdf4;
+  --purple: #7e22ce;
+  --purple-tint: #faf5ff;
+  --purple-border: #e9d5ff;
 
   /* Shape and depth */
-  --radius-xl: 22px;
-  --radius-lg: 18px;
-  --radius-md: 12px;
-  --radius-sm: 8px;
+  --radius-xl: 20px;
+  --radius-lg: 14px;
+  --radius-md: 10px;
+  --radius-sm: 6px;
   --radius-pill: 980px;
-  --shadow-float: 0 4px 24px rgb(0 0 0 / 8%), 0 1px 3px rgb(0 0 0 / 6%);
+  --shadow-card: 0 1px 2px rgb(15 23 42 / 5%), 0 0 0 1px var(--hairline);
+  --shadow-float: 0 8px 28px rgb(15 23 42 / 10%), 0 1px 3px rgb(15 23 42 / 8%);
 
   font-family:
     -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Inter Variable",
@@ -129,7 +145,54 @@ a:focus-visible {
 }
 
 ::selection {
-  background: rgb(0 113 227 / 18%);
+  background: rgb(37 99 235 / 18%);
+}
+
+/* Shared motion: cards fade in, loading placeholders shimmer. */
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes shimmer {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}
+
+.skeleton {
+  display: block;
+  border-radius: var(--radius-sm);
+  background: linear-gradient(90deg, var(--fill) 25%, var(--fill-strong) 50%, var(--fill) 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s ease-in-out infinite;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.icon {
+  flex: none;
+  vertical-align: middle;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
 }
 
 @media (prefers-reduced-motion: reduce) {

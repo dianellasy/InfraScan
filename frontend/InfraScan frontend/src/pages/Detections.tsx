@@ -1,4 +1,5 @@
 
+import { formatDateTime } from "../issues/format.ts";
 import { useMemo, useState } from "react";
 import { EvidenceImage } from "../issues/EvidenceImage.tsx";
 import "../App.css";
@@ -18,7 +19,8 @@ export type Detection = {
   evidencePath?: string;
 };
 
-const formatTime = (iso: string) => new Date(iso).toLocaleString();
+// Road observation time, in the workspace's zone (see issues/format.ts).
+const formatTime = (iso: string) => formatDateTime(iso);
 const shortId = (id: string) => id.slice(0, 8);
 
 type DetectionsProps = {
