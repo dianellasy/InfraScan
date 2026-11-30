@@ -274,3 +274,165 @@ def test_analytics_dashboard_and_legacy_endpoints(
         "/api/v1/analytics/dashboard", headers=auth_headers(role="city_engineer")
     )
     assert forbidden.status_code == 403
+
+
+WINDOW_END = datetime(2026, 11, 20, 12, 0, tzinfo=UTC)
+
+
+def _issue(status: IssueStatus, latitude: float, **overrides) -> Issue:
+    values = {
+        "issue_id": uuid4(),
+        "issue_type_code": IssueTypeCode.POTHOLE.value,
+        "severity": "critical",
+        "status": status.value,
+        "latitude": latitude,
+        "longitude": -117.99,
+        "first_seen_at": WINDOW_END,
+        "last_seen_at": WINDOW_END,
+        "updated_at": WINDOW_END,
+    }
+    values.update(overrides)
+    return Issue(**values)
+
+
+def _add(session_factory: sessionmaker[Session], *rows: object) -> None:
+    with session_factory() as session, session.begin():
+        session.add_all(rows)
+
+
+def _dashboard(client: TestClient, **params: object) -> dict:
+    response = client.get("/api/v1/analytics/dashboard", params=params)
+    assert response.status_code == 200, response.text
+    return response.json()
+
+
+def test_hotspots_rank_only_open_issues(
+    client: TestClient, session_factory: sessionmaker[Session]
+) -> None:
+    _add(
+        session_factory,
+        _issue(IssueStatus.ACCEPTED, 33.8001),
+        _issue(IssueStatus.PENDING_REVIEW, 33.8001),
+        _issue(IssueStatus.DISMISSED, 33.8001),
+        _issue(IssueStatus.RESOLVED, 33.8101),
+        _issue(IssueStatus.DISMISSED, 33.8201),
+    )
+
+    body = _dashboard(client)
+
+    assert [(spot["issue_count"], spot["severity_score"]) for spot in body["hotspots"]] == [(2, 6)]
+    # Every located issue still counts as surveyed ground.
+    assert body["kpis"]["surveyed_cells"] == 3
+
+
+def test_hotspots_follow_an_explicit_status_filter(
+    client: TestClient, session_factory: sessionmaker[Session]
+) -> None:
+    _add(
+        session_factory,
+        _issue(IssueStatus.ACCEPTED, 33.8001),
+        _issue(IssueStatus.RESOLVED, 33.8101),
+    )
+
+    body = _dashboard(client, status=["resolved"])
+
+    assert [spot["issue_count"] for spot in body["hotspots"]] == [1]
+    assert body["hotspots"][0]["south"] > 33.805
+
+
+def test_damage_matrix_leaves_out_dismissed_issues_unless_selected(
+    client: TestClient, session_factory: sessionmaker[Session]
+) -> None:
+    _add(
+        session_factory,
+        _issue(IssueStatus.ACCEPTED, 33.8001),
+        _issue(IssueStatus.RESOLVED, 33.8101),
+        _issue(IssueStatus.DISMISSED, 33.8201),
+    )
+
+    default = _dashboard(client)["damage_matrix"]
+    assert [(row["detection_count"], row["percentage"]) for row in default] == [(2, 100.0)]
+
+    selected = _dashboard(client, status=["dismissed"])["damage_matrix"]
+    assert [(row["detection_count"], row["percentage"]) for row in selected] == [(1, 100.0)]
+
+
+def test_daily_trend_stays_inside_the_date_window(
+    client: TestClient, session_factory: sessionmaker[Session]
+) -> None:
+    long_ago = WINDOW_END - timedelta(days=40)
+    _add(
+        session_factory,
+        # Found long ago and seen again inside the window: not a new discovery.
+        _issue(IssueStatus.ACCEPTED, 33.8001, first_seen_at=long_ago),
+        # Found inside the window and seen again after it: still a discovery in it.
+        _issue(
+            IssueStatus.ACCEPTED,
+            33.8101,
+            first_seen_at=WINDOW_END - timedelta(days=2),
+            last_seen_at=WINDOW_END + timedelta(days=5),
+        ),
+        # Last seen before the window, resolved inside it.
+        _issue(
+            IssueStatus.RESOLVED,
+            33.8201,
+            first_seen_at=long_ago,
+            last_seen_at=long_ago,
+            updated_at=WINDOW_END - timedelta(days=1),
+        ),
+        # Resolved after the window.
+        _issue(IssueStatus.RESOLVED, 33.8301, updated_at=WINDOW_END + timedelta(days=3)),
+    )
+
+    trend = _dashboard(
+        client,
+        from_date=(WINDOW_END - timedelta(days=7)).isoformat(),
+        to_date=WINDOW_END.isoformat(),
+    )["daily_trend"]
+
+    assert [(p["date"], p["issues_discovered"], p["issues_resolved"]) for p in trend] == [
+        ("2026-11-18", 1, 0),
+        ("2026-11-19", 0, 1),
+        ("2026-11-20", 1, 0),
+    ]
+
+
+def test_filtered_trend_keeps_detections_of_issues_seen_again_later(
+    client: TestClient, session_factory: sessionmaker[Session]
+) -> None:
+    media = InputMedia(
+        media_id=uuid4(),
+        object_storage_key="input/upload/later.jpg",
+        content_type="image/jpeg",
+        filename="later.jpg",
+    )
+    job = InferenceJob(
+        job_id=uuid4(),
+        input_media_id=media.media_id,
+        status=InferenceJobStatus.COMPLETED.value,
+        model_version="v1",
+        created_at=WINDOW_END,
+        captured_at=WINDOW_END,
+        latitude=Decimal("33.8001"),
+        longitude=Decimal("-117.99"),
+    )
+    issue = _issue(IssueStatus.ACCEPTED, 33.8001, last_seen_at=WINDOW_END + timedelta(days=5))
+    _add(session_factory, media)
+    _add(session_factory, job, issue)
+    _add(
+        session_factory,
+        DetectionRecord(
+            job_id=job.job_id,
+            issue_id=issue.issue_id,
+            issue_type=3,
+            confidence=0.9,
+            severity="critical",
+            bounding_box=[1.0, 1.0, 2.0, 2.0],
+            detected_at=WINDOW_END,
+            observed_at=WINDOW_END,
+        ),
+    )
+
+    body = _dashboard(client, to_date=WINDOW_END.isoformat(), severity=["critical"])
+
+    assert [(p["date"], p["detections"]) for p in body["daily_trend"]] == [("2026-11-20", 1)]

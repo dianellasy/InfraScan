@@ -144,6 +144,21 @@ describe("AnalyticsPage", () => {
     });
   });
 
+  it("shares damage percentages across the issues in the matrix, not dismissed ones", async () => {
+    stubFetch((url) =>
+      url.pathname === "/api/v1/evidence/ev-1"
+        ? imageResponse()
+        : jsonResponse({
+            ...SAMPLE_DASHBOARD,
+            kpis: { ...SAMPLE_DASHBOARD.kpis, total_issues: 20, dismissed_issues: 6 },
+          }),
+    );
+    render(<AnalyticsPage />);
+
+    // 8 of the 14 issues in the matrix are potholes.
+    expect(await screen.findByText("8 issues (57%)")).toBeInTheDocument();
+  });
+
   it("toggles between Daily and Weekly trend chart granularity", async () => {
     stubAnalyticsServer();
     const user = userEvent.setup();

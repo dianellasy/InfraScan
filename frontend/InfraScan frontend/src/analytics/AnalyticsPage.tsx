@@ -51,12 +51,10 @@ function toggleValue(list: string[], value: string): string[] {
 
 function DamageTypeRows({
   matrix,
-  totalIssues,
   selectedTypes,
   onToggleType,
 }: {
   matrix: DamageMatrixEntry[];
-  totalIssues: number;
   selectedTypes: string[];
   onToggleType: (code: string) => void;
 }) {
@@ -69,6 +67,9 @@ function DamageTypeRows({
     counts[entry.severity] = (counts[entry.severity] ?? 0) + entry.detection_count;
     byType.set(entry.classification, counts);
   }
+
+  // The matrix leaves out dismissed issues, so shares are of what it contains.
+  const totalIssues = matrix.reduce((sum, entry) => sum + entry.detection_count, 0);
 
   return (
     <div className="bar-list">
@@ -676,7 +677,6 @@ export function AnalyticsPage() {
 
               <DamageTypeRows
                 matrix={dashboard.damage_matrix}
-                totalIssues={dashboard.kpis.total_issues}
                 selectedTypes={filters.issueTypes}
                 onToggleType={(typeCode) =>
                   applyFilters((curr) => ({

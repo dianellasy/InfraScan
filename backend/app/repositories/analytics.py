@@ -10,7 +10,7 @@ from math import floor
 from uuid import UUID
 
 from sqlalchemy import ColumnElement, Row, func, select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import InstrumentedAttribute, Session
 
 from app.models import (
     MODEL_CLASS_ISSUE_TYPES,
@@ -68,13 +68,18 @@ class _IssueAggregation:
     status_counts: Counter[str] = field(default_factory=Counter)
     reason_counts: Counter[str] = field(default_factory=Counter)
     matrix_counts: Counter[tuple[str, str]] = field(default_factory=Counter)
-    daily_discovered: Counter[str] = field(default_factory=Counter)
-    daily_resolved: Counter[str] = field(default_factory=Counter)
+    surveyed_cells: set[tuple[float, float]] = field(default_factory=set)
     accuracy_values: list[float] = field(default_factory=list)
     cells: dict[tuple[float, float], list[tuple[str, str]]] = field(
         default_factory=lambda: defaultdict(list)
     )
     open_candidates: list[_OpenIssueCandidate] = field(default_factory=list)
+
+
+@dataclass
+class _TrendAggregation:
+    daily_discovered: Counter[str] = field(default_factory=Counter)
+    daily_resolved: Counter[str] = field(default_factory=Counter)
 
 
 @dataclass
@@ -170,7 +175,14 @@ def _job_date_clauses(
     return clauses
 
 
-def _aggregate_issues(issue_rows: Sequence[Row]) -> _IssueAggregation:
+def _aggregate_issues(
+    issue_rows: Sequence[Row], status_filtered: bool
+) -> _IssueAggregation:
+    """Summarise issues.
+
+    Without an explicit status filter, hotspots rank only open issues (work still
+    to do) and the damage matrix leaves out dismissed ones (not real damage).
+    """
     summary = _IssueAggregation(total_issues=len(issue_rows))
     open_statuses = (IssueStatus.PENDING_REVIEW.value, IssueStatus.ACCEPTED.value)
 
@@ -183,17 +195,13 @@ def _aggregate_issues(issue_rows: Sequence[Row]) -> _IssueAggregation:
         latitude,
         longitude,
         accuracy_m,
-        first_seen_at,
         last_seen_at,
-        updated_at,
     ) in issue_rows:
         summary.status_counts[status] += 1
         if review_reason:
             summary.reason_counts[review_reason] += 1
-        summary.matrix_counts[(issue_type, severity)] += 1
-        summary.daily_discovered[_utc_day(first_seen_at)] += 1
-        if status == IssueStatus.RESOLVED.value:
-            summary.daily_resolved[_utc_day(updated_at)] += 1
+        if status_filtered or status != IssueStatus.DISMISSED.value:
+            summary.matrix_counts[(issue_type, severity)] += 1
         if status in open_statuses:
             if severity == "critical":
                 summary.open_critical_issues += 1
@@ -210,9 +218,10 @@ def _aggregate_issues(issue_rows: Sequence[Row]) -> _IssueAggregation:
             )
         if latitude is not None and longitude is not None:
             summary.located_issues += 1
-            summary.cells[(_cell_origin(latitude), _cell_origin(longitude))].append(
-                (issue_type, severity)
-            )
+            cell = (_cell_origin(latitude), _cell_origin(longitude))
+            summary.surveyed_cells.add(cell)
+            if status_filtered or status in open_statuses:
+                summary.cells[cell].append((issue_type, severity))
             if accuracy_m is not None:
                 summary.accuracy_values.append(float(accuracy_m))
         else:
@@ -403,23 +412,23 @@ def _build_kpis(
         total_jobs=jobs.total_jobs,
         completed_jobs=jobs.status_counts[InferenceJobStatus.COMPLETED.value],
         failed_jobs=jobs.status_counts[InferenceJobStatus.FAILED.value],
-        surveyed_cells=len(issues.cells),
+        surveyed_cells=len(issues.surveyed_cells),
     )
 
 
 def _build_daily_trend(
-    issues: _IssueAggregation, detections: _DetectionAggregation
+    trend: _TrendAggregation, detections: _DetectionAggregation
 ) -> list[DailyTrendPointDTO]:
     all_days = sorted(
-        issues.daily_discovered.keys()
-        | issues.daily_resolved.keys()
+        trend.daily_discovered.keys()
+        | trend.daily_resolved.keys()
         | detections.daily_detections.keys()
     )
     return [
         DailyTrendPointDTO(
             date=day,
-            issues_discovered=issues.daily_discovered[day],
-            issues_resolved=issues.daily_resolved[day],
+            issues_discovered=trend.daily_discovered[day],
+            issues_resolved=trend.daily_resolved[day],
             detections=detections.daily_detections[day],
         )
         for day in all_days
@@ -571,24 +580,52 @@ class AnalyticsRepository:
                 Issue.latitude,
                 Issue.longitude,
                 Issue.location_accuracy_m,
-                Issue.first_seen_at,
                 Issue.last_seen_at,
-                Issue.updated_at,
             ).where(*clauses)
         ).all()
+
+    def _fetch_trend(
+        self,
+        from_date: datetime | None,
+        to_date: datetime | None,
+        issue_clauses: Sequence[ColumnElement[bool]],
+    ) -> _TrendAggregation:
+        """Count each event by its own date, not by when the issue was last seen."""
+
+        def days(
+            timestamp: InstrumentedAttribute[datetime], *clauses: ColumnElement[bool]
+        ) -> Counter[str]:
+            window = list(clauses)
+            if from_date is not None:
+                window.append(timestamp >= from_date)
+            if to_date is not None:
+                window.append(timestamp <= to_date)
+            rows = self._session.scalars(
+                select(timestamp).where(*issue_clauses, *window)
+            )
+            return Counter(_utc_day(value) for value in rows)
+
+        return _TrendAggregation(
+            daily_discovered=days(Issue.first_seen_at),
+            daily_resolved=days(
+                Issue.updated_at, Issue.status == IssueStatus.RESOLVED.value
+            ),
+        )
 
     def _fetch_filtered_detections(
         self,
         from_date: datetime | None,
         to_date: datetime | None,
-        has_issue_filters: bool,
-        matching_issue_ids: Sequence[UUID],
+        issue_clauses: Sequence[ColumnElement[bool]],
     ) -> Sequence[Row]:
         det_clauses = list(_detection_date_clauses(from_date, to_date))
-        if has_issue_filters:
-            if not matching_issue_ids:
-                return []
-            det_clauses.append(DetectionRecord.issue_id.in_(matching_issue_ids))
+        if issue_clauses:
+            # The date window applies to the detection itself, not to its issue.
+            det_clauses.append(
+                DetectionRecord.issue_id.in_(
+                    select(Issue.issue_id).where(*issue_clauses)
+                )
+            )
 
         return self._session.execute(
             select(
@@ -611,12 +648,15 @@ class AnalyticsRepository:
         issue_rows = self._fetch_filtered_issues(
             from_date, to_date, issue_types, severities, statuses
         )
-        det_rows = self._fetch_filtered_detections(
-            from_date,
-            to_date,
-            has_issue_filters=bool(issue_types or severities or statuses),
-            matching_issue_ids=[row[0] for row in issue_rows],
+        # Type, severity, and status filters without the date window.
+        cross_filters = _issue_clauses(
+            None,
+            None,
+            issue_types=issue_types,
+            severities=severities,
+            statuses=statuses,
         )
+        det_rows = self._fetch_filtered_detections(from_date, to_date, cross_filters)
         job_rows = self._session.execute(
             select(
                 InferenceJob.status,
@@ -629,7 +669,9 @@ class AnalyticsRepository:
             .where(*_job_date_clauses(from_date, to_date))
         ).all()
 
-        issues = _aggregate_issues(issue_rows)
+        issues = _aggregate_issues(issue_rows, status_filtered=bool(statuses))
+        trend = self._fetch_trend(from_date, to_date, cross_filters)
+        matrix_total = sum(issues.matrix_counts.values())
         detections = _aggregate_detections(det_rows)
         jobs = _aggregate_jobs(job_rows)
 
@@ -654,13 +696,13 @@ class AnalyticsRepository:
                     classification=issue_type,
                     severity=sev,
                     detection_count=count,
-                    percentage=_pct(count, issues.total_issues),
+                    percentage=_pct(count, matrix_total),
                 )
                 for (issue_type, sev), count in sorted(
                     issues.matrix_counts.items(), key=lambda pair: (-pair[1], pair[0])
                 )
             ],
-            daily_trend=_build_daily_trend(issues, detections),
+            daily_trend=_build_daily_trend(trend, detections),
             hotspots=_build_hotspots(issues.cells),
             pipeline_telemetry=_build_pipeline_telemetry(issues, detections, jobs),
             urgent_issues=_build_urgent_issues(issues.open_candidates, detections),
