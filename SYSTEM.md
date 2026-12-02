@@ -131,6 +131,7 @@ Its password is not in the repository; ask the project lead.
 | Review queue | `#/review` | signed in |
 | Detections register | `#/detections` | administrators, developers |
 | Detection review (validate or reject, with a note) | `#/detections/<id>` | administrators, developers |
+| Analytics dashboard (issues, hotspots, telemetry, CSV) | `#/analytics` | administrators, developers |
 
 Every page shares the left sidebar (navigation plus the signed-in account).
 

@@ -149,12 +149,12 @@ def submit_clip(client: TestClient, path: Path, metadata: dict = OFFSET):
     )
 
 
-def submit_and_process(session_factory, clip: Path, runner=None, storage=None):
+def submit_and_process(session_factory, clip: Path, runner=None, storage=None, metadata=OFFSET):
     storage = storage or StreamingMediaStorage()
     queue = RecordingQueue(session_factory)
     service = DatabaseInfraScanService(session_factory, queue, storage)
     with build_client(service) as client:
-        accepted = submit_clip(client, clip)
+        accepted = submit_clip(client, clip, metadata)
         assert accepted.status_code == 202, accepted.json()
     job_id = UUID(accepted.json()["job_id"])
     status = InferenceJobProcessor(
@@ -833,3 +833,64 @@ def test_storage_migrations_preserve_legacy_rows_and_refuse_lossy_downgrade(
             assert conn.execute(sa.text("SELECT count(*) FROM evidence_media")).scalar_one() == 1
     finally:
         engine.dispose()
+
+
+@requires_ffmpeg
+def test_clip_without_gps_is_processed_at_the_submitted_location(
+    session_factory: sessionmaker[Session], a119_seed
+) -> None:
+    path, _ = a119_seed("no-gps")
+    metadata = {
+        **OFFSET,
+        "captured_at": "2026-11-20T12:30:00-08:00",
+        "latitude": 33.8823,
+        "longitude": -117.8851,
+    }
+    job_id, status, _, _ = submit_and_process(session_factory, path, metadata=metadata)
+    assert status == InferenceJobStatus.COMPLETED
+    with session_factory() as session:
+        evidence = session.scalars(
+            sa.select(EvidenceMedia).where(EvidenceMedia.job_id == job_id)
+            .order_by(EvidenceMedia.frame_timestamp)
+        ).all()
+        assert evidence
+        start = datetime(2026, 11, 20, 20, 30, tzinfo=UTC)
+        records = session.scalars(
+            sa.select(DetectionRecord).where(DetectionRecord.job_id == job_id)
+        ).all()
+        assert records
+        for record in records:
+            assert record.observed_at == start + timedelta(seconds=record.frame_timestamp)
+        located = [r.location for r in records if r.location is not None]
+        assert located
+        assert all(
+            abs(loc["latitude"] - 33.8823) < 0.01 and abs(loc["longitude"] + 117.8851) < 0.01
+            for loc in located
+        )
+
+
+@requires_ffmpeg
+def test_worker_video_step_uses_the_job_location_when_the_clip_has_no_gps(a119_seed) -> None:
+    """Runs without PostgreSQL: only the frame sampling and geolocation step."""
+    from app.services.inference_processing import ClaimedJob, _Attempt
+
+    path, _ = a119_seed("no-gps")
+    storage = StreamingMediaStorage()
+    storage.objects["input/clip.mp4"] = (path.read_bytes(), "video/mp4")
+    start = datetime(2026, 11, 20, 20, 30, tzinfo=UTC)
+    claimed = ClaimedJob(
+        content_type="video/mp4", data=None, object_storage_key="input/clip.mp4",
+        filename="phone.mp4", captured_at=start, latitude=33.8823, longitude=-117.8851,
+    )
+    processor = InferenceJobProcessor(None, FrameRunner(), StepClock(), media_storage=storage)
+    _, evidence, _ = processor._process_video(uuid4(), claimed, _Attempt())
+
+    assert evidence
+    for item in evidence:
+        assert item.observed_at == start + timedelta(seconds=item.frame_timestamp)
+    located = [d.location for item in evidence for d in item.detections if d.location]
+    assert located
+    assert all(
+        abs(loc["latitude"] - 33.8823) < 0.01 and abs(loc["longitude"] + 117.8851) < 0.01
+        for loc in located
+    )

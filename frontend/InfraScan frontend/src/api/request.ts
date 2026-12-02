@@ -1,6 +1,34 @@
 import { getAccessToken, notifyUnauthorized } from "../auth/session.ts";
 import { apiBaseUrl } from "./endpoints.ts";
 
+/** A failed API call, with the API's error `code` when it sent one. */
+export class ApiError extends Error {
+  readonly status: number;
+  readonly code?: string;
+
+  constructor(message: string, status: number, code?: string) {
+    super(message);
+    this.name = "ApiError";
+    this.status = status;
+    this.code = code;
+  }
+}
+
+function errorCode(body: string): string | undefined {
+  try {
+    const parsed: unknown = JSON.parse(body);
+    if (
+      typeof parsed === "object" && parsed !== null && "error" in parsed &&
+      typeof parsed.error === "object" && parsed.error !== null && "code" in parsed.error
+    ) {
+      return String(parsed.error.code);
+    }
+  } catch {
+    // Not JSON: no code.
+  }
+  return undefined;
+}
+
 function errorMessage(body: string, fallback: string): string {
   try {
     const parsed: unknown = JSON.parse(body);
@@ -52,8 +80,10 @@ async function apiFetch(url: string, init?: RequestInit): Promise<Response> {
 async function ensureOk(response: Response): Promise<Response> {
   if (!response.ok) {
     const body = await response.text();
-    throw new Error(
+    throw new ApiError(
       `Request failed (${response.status}): ${errorMessage(body, response.statusText)}`,
+      response.status,
+      errorCode(body),
     );
   }
   return response;

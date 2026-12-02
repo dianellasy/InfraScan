@@ -62,6 +62,42 @@ export function Marker({ position, icon, title, eventHandlers }: MarkerProps) {
   );
 }
 
+export function CircleMarker({
+  center,
+  radius,
+  children,
+  eventHandlers,
+}: {
+  center: LatLngTuple;
+  radius?: number;
+  children?: ReactNode;
+  eventHandlers?: { click?: () => void };
+}) {
+  return (
+    <button
+      type="button"
+      data-testid="hotspot-circle"
+      data-lat={center[0]}
+      data-lng={center[1]}
+      data-radius={radius}
+      onClick={() => eventHandlers?.click?.()}
+    >
+      {children}
+    </button>
+  );
+}
+
+export function Tooltip({ children }: { children?: ReactNode }) {
+  return <span data-testid="leaflet-tooltip">{children}</span>;
+}
+
+export function useMap() {
+  return {
+    ...fakeMap,
+    fitBounds: () => {},
+  };
+}
+
 export function useMapEvents(handlers: LeafletEventHandlerFnMap) {
   fakeMap.handlers = handlers;
   return fakeMap;

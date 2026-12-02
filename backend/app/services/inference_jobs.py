@@ -28,9 +28,13 @@ from app.repositories import (
     InputMediaRepository,
 )
 from app.schemas import (
+    AnalyticsDashboardDTO,
+    AnalyticsOverviewDTO,
     BoundingBox,
+    DamageDistributionDTO,
     DetectionDTO,
     DirectUploadTicket,
+    GeographicAggregateDTO,
     InferenceJobAccepted,
     InferenceJobDTO,
     InferenceMetadata,
@@ -41,7 +45,9 @@ from app.schemas import (
     IssueUpdate,
     Page,
     ResolvedVideoSubmission,
+    RoadConditionDTO,
 )
+from app.services.analytics import AnalyticsQueries
 from app.services.contracts import (
     DetectionNotFoundError,
     EvidenceNotFoundError,
@@ -110,6 +116,7 @@ class DatabaseInfraScanService:
         self._queue = queue
         self._media_storage = media_storage
         self._issues = IssueQueries(session_factory, media_storage)
+        self._analytics = AnalyticsQueries(session_factory)
 
     async def submit_inference(
         self, file: UploadFile, metadata: InferenceSubmissionMetadata, user_id: UUID
@@ -533,14 +540,61 @@ class DatabaseInfraScanService:
     async def get_detection_evidence(self, *args: Any, **kwargs: Any) -> NoReturn:
         raise NotImplementedError
 
-    async def get_analytics_overview(self, *args: Any, **kwargs: Any) -> NoReturn:
-        raise NotImplementedError
+    async def get_analytics_overview(
+        self, from_date: datetime | None, to_date: datetime | None
+    ) -> AnalyticsOverviewDTO:
+        return await run_in_threadpool(self._analytics.overview, from_date, to_date)
 
-    async def get_road_conditions(self, *args: Any, **kwargs: Any) -> NoReturn:
-        raise NotImplementedError
+    async def get_road_conditions(
+        self, from_date: datetime | None, to_date: datetime | None, severity: str | None
+    ) -> list[RoadConditionDTO]:
+        return await run_in_threadpool(
+            self._analytics.road_conditions, from_date, to_date, severity
+        )
 
-    async def get_geographic_analytics(self, *args: Any, **kwargs: Any) -> NoReturn:
-        raise NotImplementedError
+    async def get_geographic_analytics(
+        self,
+        from_date: datetime | None,
+        to_date: datetime | None,
+        classification: str | None,
+        severity: str | None,
+        min_latitude: float | None,
+        min_longitude: float | None,
+        max_latitude: float | None,
+        max_longitude: float | None,
+    ) -> list[GeographicAggregateDTO]:
+        return await run_in_threadpool(
+            self._analytics.geographic,
+            from_date,
+            to_date,
+            classification,
+            severity,
+            min_latitude,
+            min_longitude,
+            max_latitude,
+            max_longitude,
+        )
 
-    async def get_damage_distribution(self, *args: Any, **kwargs: Any) -> NoReturn:
-        raise NotImplementedError
+    async def get_damage_distribution(
+        self, from_date: datetime | None, to_date: datetime | None
+    ) -> list[DamageDistributionDTO]:
+        return await run_in_threadpool(
+            self._analytics.damage_distribution, from_date, to_date
+        )
+
+    async def get_analytics_dashboard(
+        self,
+        from_date: datetime | None,
+        to_date: datetime | None,
+        issue_types: list[str] | None = None,
+        severities: list[str] | None = None,
+        statuses: list[str] | None = None,
+    ) -> AnalyticsDashboardDTO:
+        return await run_in_threadpool(
+            self._analytics.dashboard,
+            from_date,
+            to_date,
+            issue_types,
+            severities,
+            statuses,
+        )

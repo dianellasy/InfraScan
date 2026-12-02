@@ -53,4 +53,5 @@ export const endpoints = {
   analyticsRoadConditions: endpoint("GET", "/api/v1/analytics/road-conditions"),
   analyticsGeographic: endpoint("GET", "/api/v1/analytics/geographic"),
   analyticsDamageDistribution: endpoint("GET", "/api/v1/analytics/damage-distribution"),
+  analyticsDashboard: endpoint("GET", "/api/v1/analytics/dashboard"),
 } as const;

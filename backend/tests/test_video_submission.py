@@ -290,3 +290,57 @@ def test_openapi_documents_both_contracts_and_every_error_code(service) -> None:
         assert code in text, code
     for status_code in ("202", "401", "413", "415", "422", "503"):
         assert status_code in operation["responses"]
+
+
+# --- Clips without GPS, with a submitted location ---
+
+MANUAL = {
+    **OFFSET,
+    "captured_at": "2026-11-20T12:30:00-08:00",
+    "latitude": 33.8823,
+    "longitude": -117.8851,
+}
+
+
+@requires_ffmpeg
+def test_mp4_without_gps_uses_the_submitted_location(client, service, a119_seed) -> None:
+    path, _ = a119_seed("no-gps")
+    response = submit(client, path.read_bytes(), MANUAL)
+    assert response.status_code == 202, response.json()
+    metadata = service.calls[0]["metadata"]
+    assert isinstance(metadata, ResolvedVideoSubmission)
+    assert metadata.captured_at == datetime(2026, 11, 20, 20, 30, tzinfo=UTC)
+    assert (metadata.latitude, metadata.longitude) == (33.8823, -117.8851)
+    assert metadata.camera_utc_offset_minutes == -480
+
+
+@requires_ffmpeg
+def test_embedded_gps_wins_over_a_submitted_location(client, service, a119_seed) -> None:
+    path, manifest = a119_seed("cold-start")
+    assert submit(client, path.read_bytes(), MANUAL).status_code == 202
+    metadata = service.calls[0]["metadata"]
+    assert metadata.latitude == pytest.approx(manifest["expected_first_fix"]["latitude"])
+
+
+@requires_ffmpeg
+def test_missing_gps_message_tells_the_user_what_to_do(client, a119_seed) -> None:
+    path, _ = a119_seed("no-gps")
+    message = submit(client, path.read_bytes()).json()["error"]["message"]
+    assert "phone videos" in message and "Enter where and when" in message
+
+
+@requires_ffmpeg
+@pytest.mark.parametrize(
+    ("extra", "field"),
+    [
+        ({"latitude": 33.8, "longitude": -117.8}, "metadata.latitude"),
+        ({"captured_at": "2026-11-20T12:30:00", "latitude": 33.8, "longitude": -117.8},
+         "metadata.captured_at"),
+        ({"captured_at": "2026-11-20T12:30:00Z", "latitude": 95, "longitude": -117.8},
+         "metadata.latitude"),
+    ],
+)
+def test_invalid_manual_location(client, service, a119_seed, extra: dict, field: str) -> None:
+    path, _ = a119_seed("no-gps")
+    assert_error(submit(client, path.read_bytes(), {**OFFSET, **extra}), 422, "INVALID_METADATA", field)
+    assert service.calls == []

@@ -11,7 +11,7 @@ type NavLink = {
 
 const LINKS: ReadonlyArray<NavLink> = [
   { href: "#/overview", label: "Overview", routes: ["overview"] },
-  { href: "#/", label: "Upload", routes: ["upload"] },
+  { href: "#/upload", label: "Upload", routes: ["upload"] },
   { href: "#/map", label: "Issue map", routes: ["map", "issue"] },
   { href: "#/review", label: "Review queue", routes: ["review"] },
   {

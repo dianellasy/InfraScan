@@ -231,6 +231,7 @@ def test_job_access_policy(role: str, unrestricted: bool) -> None:
         ("GET", "/api/v1/analytics/road-conditions"),
         ("GET", "/api/v1/analytics/geographic"),
         ("GET", "/api/v1/analytics/damage-distribution"),
+        ("GET", "/api/v1/analytics/dashboard"),
         ("GET", f"/api/v1/roads/{uuid4()}/issues"),
         ("POST", "/api/v1/inference/smoke-test"),
     ],
@@ -248,7 +249,9 @@ def test_global_operations_are_forbidden_to_owner_scoped_roles(
 def test_global_operations_reach_the_service_for_privileged_roles(
     client: TestClient, role: str
 ) -> None:
-    response = client.get("/api/v1/analytics/overview", headers=auth_headers(ADMIN, role=role))
+    response = client.get(
+        f"/api/v1/roads/{uuid4()}/issues", headers=auth_headers(ADMIN, role=role)
+    )
     assert response.status_code == 501
 
 
@@ -286,6 +289,7 @@ def test_issue_writes_are_privileged(client: TestClient) -> None:
         ("GET", f"/api/v1/roads/{uuid4()}"),
         ("GET", "/api/v1/detections"),
         ("GET", "/api/v1/analytics/overview"),
+        ("GET", "/api/v1/analytics/dashboard"),
     ],
 )
 def test_every_api_route_requires_a_token(client: TestClient, method: str, path: str) -> None:

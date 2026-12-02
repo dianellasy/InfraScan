@@ -66,6 +66,11 @@ DIRECT_UPLOAD_MAX_VIDEO_BYTES = min(
     MAX_VIDEO_BYTES,
 )
 _IMAGE_ONLY_FIELDS = frozenset({"captured_at", "latitude", "longitude"})
+MISSING_GPS_MESSAGE = (
+    "This video has no GPS location in it. Only VIOFO A119 Mini 2 dashcam clips "
+    "recorded with GPS on carry one; phone videos do not. Enter where and when "
+    "the video was recorded, then submit again."
+)
 
 DEFAULT_WEIGHT_PATH = os.environ.get(
     "INFRASCAN_WEIGHT_PATH",
@@ -154,23 +159,28 @@ def _decode_metadata(raw_metadata: str) -> dict[str, object]:
 
 
 def _parse_video_metadata(decoded: dict[str, object]) -> VideoSubmissionMetadata:
-    for name in decoded:
-        if name in _IMAGE_ONLY_FIELDS:
-            raise _ContractError(
-                _HTTP_UNPROCESSABLE_CONTENT,
-                "INVALID_METADATA",
-                "MP4 time and location come from the embedded GPS track; "
-                "send only camera_utc_offset_minutes.",
-                f"metadata.{name}",
-            )
     try:
         return VideoSubmissionMetadata.model_validate(decoded)
     except ValidationError as exc:
         first_error = exc.errors(include_url=False)[0]
         location = first_error.get("loc", ())
-        name = str(location[0]) if location else VIDEO_OFFSET_FIELD
-        if first_error.get("type") == "extra_forbidden":
-            message = "MP4 metadata may contain only camera_utc_offset_minutes."
+        name = str(location[0]) if location else ""
+        if not name:
+            # A partial manual location: name the first field that was sent.
+            name = next(f for f in ("captured_at", "latitude", "longitude") if f in decoded)
+            message = (
+                "Send captured_at, latitude and longitude together, or none of them."
+            )
+        elif first_error.get("type") == "extra_forbidden":
+            message = (
+                "MP4 metadata may contain only camera_utc_offset_minutes and, for "
+                "clips without GPS, captured_at, latitude and longitude."
+            )
+        elif name in _IMAGE_ONLY_FIELDS:
+            message = (
+                "captured_at must be a timezone-aware ISO 8601 datetime string; "
+                "latitude and longitude must be numbers in range."
+            )
         else:
             message = (
                 "camera_utc_offset_minutes must be an integer multiple of 15 "
@@ -471,12 +481,20 @@ async def _validate_video(
             "file",
         ) from exc
     except MissingGps as exc:
+        manual = metadata.manual_location
+        if manual is not None:
+            logger.info("MP4 upload without A119 GPS; using the submitted location")
+            return ResolvedVideoSubmission(
+                captured_at=manual.captured_at.isoformat(),
+                latitude=manual.latitude,
+                longitude=manual.longitude,
+                camera_utc_offset_minutes=metadata.camera_utc_offset_minutes,
+            )
         logger.info("Rejected MP4 upload without a usable A119 GPS track")
         raise _ContractError(
             _HTTP_UNPROCESSABLE_CONTENT,
             "MISSING_GPS_TRACK",
-            "The video has no usable embedded A119 Mini 2 GPS fix. Turn on the "
-            "camera's GPS and wait for a satellite fix before recording.",
+            MISSING_GPS_MESSAGE,
             "file",
         ) from exc
     except OSError as exc:
@@ -606,7 +624,7 @@ _ERROR_CODES = {
         "INVALID_VIDEO (corrupt or undecodable MP4), INVALID_VIDEO_DIMENSIONS "
         "(over 2560x1440), INVALID_VIDEO_FRAME_RATE (over 30 fps), "
         "INVALID_VIDEO_DURATION (empty or over 10 minutes), MISSING_GPS_TRACK "
-        "(no usable A119 GPS fix)"
+        "(no usable A119 GPS fix and no captured_at, latitude and longitude sent)"
     ),
 }
 
