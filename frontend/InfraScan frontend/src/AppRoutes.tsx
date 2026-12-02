@@ -5,6 +5,7 @@ import { IssueMapPage } from "./issues/IssueMapPage.tsx";
 import { ReviewQueuePage } from "./issues/ReviewQueuePage.tsx";
 import { mapHref, useHashRoute } from "./routing.ts";
 import { TopBar } from "./TopBar.tsx";
+import { AboutPage, LandingPage } from "./landing/LandingPage.tsx";
 import "./App.css";
 
 function SignedInRoutes() {
@@ -29,8 +30,11 @@ function SignedInRoutes() {
   );
 }
 
-/** Every route, including job and Issue deep links, requires a signed-in user. */
+/** Public information is available before sign-in; workspace routes remain gated. */
 export function AppRoutes() {
+  const route = useHashRoute();
+  if (route.name === "home") return <LandingPage />;
+  if (route.name === "about") return <AboutPage />;
   return (
     <AuthGate>
       <SignedInRoutes />

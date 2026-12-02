@@ -3,7 +3,7 @@ import { roleLabel, useAuth } from "./auth/AuthContext.ts";
 import type { Route } from "./routing.ts";
 
 const LINKS: ReadonlyArray<{ href: string; label: string; routes: Route["name"][] }> = [
-  { href: "#/", label: "Upload", routes: ["upload"] },
+  { href: "#/upload", label: "Upload", routes: ["upload"] },
   { href: "#/map", label: "Issue map", routes: ["map", "issue"] },
   { href: "#/review", label: "Review queue", routes: ["review"] },
 ];
@@ -33,6 +33,7 @@ export function TopBar({ route }: { route: Route["name"] }) {
       </a>
       <div className="topbar-end">
         <nav className="topbar-nav" aria-label="Main">
+          <a href="#/">Home</a>
           {LINKS.map((link) => (
             <a
               key={link.href}
@@ -42,6 +43,7 @@ export function TopBar({ route }: { route: Route["name"] }) {
               {link.label}
             </a>
           ))}
+          <a href="#/about">About</a>
         </nav>
         <AccountMenu />
       </div>

@@ -3,6 +3,8 @@ import { normalizeViewport } from "./issues/api.ts";
 import type { ViewportBounds } from "./issues/types.ts";
 
 export type Route =
+  | { name: "home" }
+  | { name: "about" }
   | { name: "upload"; jobId?: string }
   | { name: "map"; bounds?: ViewportBounds; issueId?: string }
   | { name: "review" }
@@ -23,6 +25,9 @@ function parseBounds(value: string | null): ViewportBounds | undefined {
 export function parseRoute(hash: string): Route {
   const [path, query = ""] = (hash.replace(/^#/, "") || "/").split("?", 2);
   const params = new URLSearchParams(query);
+  if (path === "/" || path === "/home") return { name: "home" };
+  if (path === "/about") return { name: "about" };
+  if (path === "/upload") return { name: "upload" };
   if (path === "/map") {
     return {
       name: "map",

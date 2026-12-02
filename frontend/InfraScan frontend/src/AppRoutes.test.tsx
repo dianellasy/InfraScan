@@ -1,5 +1,5 @@
 import type { Session } from "@supabase/supabase-js";
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { AppRoutes } from "./AppRoutes.tsx";
@@ -38,6 +38,19 @@ async function signIn(password = VALID_PASSWORD) {
 }
 
 describe("authentication gate", () => {
+  it("shows the landing and contributor pages without signing in", async () => {
+    const fetchMock = stubFetch(() => jsonResponse({}));
+    window.location.hash = "#/";
+    render(<AppRoutes />);
+
+    expect(screen.getByRole("heading", { name: /Make every road issue/ })).toBeInTheDocument();
+    await userEvent.setup().click(within(screen.getByRole("navigation", { name: "Public navigation" })).getByRole("link", { name: "About" }));
+    expect(await screen.findByRole("heading", { name: /Built by people/ })).toBeInTheDocument();
+    expect(screen.getByText("Huy Bui")).toBeInTheDocument();
+    expect(window.location.hash).toBe("#/about");
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it("shows only the sign-in page to an unauthenticated user", async () => {
     const fetchMock = stubFetch(() => jsonResponse({}));
     window.location.hash = "#/map";
@@ -50,7 +63,7 @@ describe("authentication gate", () => {
 
   it("signs in with email and password and renders the application", async () => {
     stubFetch(() => jsonResponse({}));
-    window.location.hash = "#/";
+    window.location.hash = "#/upload";
     render(<AppRoutes />);
 
     await signIn();
@@ -67,7 +80,7 @@ describe("authentication gate", () => {
   });
 
   it("reports rejected credentials without signing in", async () => {
-    window.location.hash = "#/";
+    window.location.hash = "#/upload";
     render(<AppRoutes />);
 
     await signIn("wrong-password");
@@ -138,7 +151,7 @@ describe("authentication gate", () => {
       emitAuthChange("TOKEN_REFRESHED", { ...original, access_token: "token-b" }),
     );
     await act(async () => {
-      window.location.hash = "#/";
+      window.location.hash = "#/upload";
     });
     await screen.findByRole("heading", { name: "Inspect road conditions" });
     await act(async () => {
@@ -161,7 +174,7 @@ describe("authentication gate", () => {
 
     await userEvent.setup().click(screen.getByRole("button", { name: "Sign out" }));
 
-    expect(await screen.findByRole("heading", { name: "Welcome back!" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: /Make every road issue/ })).toBeInTheDocument();
     expect(fakeAuth.signOut).toHaveBeenCalled();
     expect(window.location.hash).toBe("#/");
     // The stored session is gone, so a reload does not restore it.
@@ -179,7 +192,7 @@ describe("authentication gate", () => {
     await userEvent.setup().click(screen.getByRole("button", { name: "Sign out" }));
 
     await waitFor(() => expect(fakeAuth.signOut).toHaveBeenLastCalledWith({ scope: "local" }));
-    expect(screen.getByRole("heading", { name: "Welcome back!" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /Make every road issue/ })).toBeInTheDocument();
   });
 
   it("asks the user to sign in again when the API rejects the session", async () => {
