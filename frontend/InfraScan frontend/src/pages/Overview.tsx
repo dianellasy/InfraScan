@@ -21,7 +21,7 @@ function Overview() {
           Upload a road image or dashcam video to analyze potential
           infrastructure issues and review detected results.
         </p>
-        <a href="#/" className="primary-button">
+        <a href="#/upload" className="primary-button">
           Start Scanning
         </a>
       </section>

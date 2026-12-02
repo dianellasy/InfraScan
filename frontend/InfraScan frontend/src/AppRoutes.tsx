@@ -9,6 +9,7 @@ import { DetectionsPage } from "./detections/DetectionsPage.tsx";
 import DetectionReview from "./pages/DetectionReview.tsx";
 import Overview from "./pages/Overview.tsx";
 import { AnalyticsPage } from "./analytics/AnalyticsPage.tsx";
+import { AboutPage, LandingPage } from "./landing/LandingPage.tsx";
 import "./App.css";
 // Loaded last so the shared theme takes precedence over page styles.
 import "./theme.css";
@@ -67,8 +68,11 @@ function SignedInRoutes() {
   );
 }
 
-/** Every route, including job and Issue deep links, requires a signed-in user. */
+/** Public information is available before sign-in; workspace routes remain gated. */
 export function AppRoutes() {
+  const route = useHashRoute();
+  if (route.name === "home") return <LandingPage />;
+  if (route.name === "about") return <AboutPage />;
   return (
     <AuthGate>
       <SignedInRoutes />

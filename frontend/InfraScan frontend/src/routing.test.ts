@@ -18,7 +18,9 @@ describe("routing", () => {
 
   it("parses job links as the upload page", () => {
     expect(parseRoute("#/jobs/job%201")).toEqual({ name: "upload", jobId: "job 1" });
-    expect(parseRoute("#/")).toEqual({ name: "upload" });
+    expect(parseRoute("#/")).toEqual({ name: "home" });
+    expect(parseRoute("#/about")).toEqual({ name: "about" });
+    expect(parseRoute("#/upload")).toEqual({ name: "upload" });
   });
 
   it("parses analytics links", () => {

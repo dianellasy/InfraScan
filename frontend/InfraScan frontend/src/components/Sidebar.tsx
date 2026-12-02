@@ -25,6 +25,11 @@ type SidebarItem = {
 // use the existing route system
 const NAV_ITEMS: SidebarItem[] = [
     {
+        label: "Home",
+        href: "#/",
+        routes: ["home"],
+    },
+    {
         label: "Overview",
         href: "#/overview",
         routes: ["overview"],
@@ -43,7 +48,7 @@ const NAV_ITEMS: SidebarItem[] = [
     },
     {
         label: "Upload",
-        href: "#/",
+        href: "#/upload",
         routes: ["upload"],
     },
     {
@@ -55,6 +60,11 @@ const NAV_ITEMS: SidebarItem[] = [
         label: "Review queue",
         href: "#/review",
         routes: ["review"],
+    },
+    {
+        label: "About",
+        href: "#/about",
+        routes: ["about"],
     },
 ];
 
